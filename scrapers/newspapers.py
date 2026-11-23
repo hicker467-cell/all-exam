@@ -4,12 +4,23 @@ from bs4 import BeautifulSoup
 from scrapers.base import fetch_html
 
 # Target keywords for Sagar Coaching Centre (School & Scholarship Entrance Exams in Hindi & English)
+# Fully covers Bihar Board & UP Board 10th/12th, NMMS, Navodaya, Sainik School, Polytechnic, etc.
 TARGET_KEYWORDS = [
+    # Bihar Board (BSEB 10th Matric & 12th Inter)
+    "bseb", "बिहार बोर्ड", "bihar board", "मैट्रिक", "इंटरमीडिएट", "matric", "intermediate",
+    # UP Board (UPMSP 10th High School & 12th Inter)
+    "upmsp", "यूपी बोर्ड", "up board", "हाईस्कूल", "इण्टरमीडिएट", "high school",
+    # Common Board Exam terms
+    "बोर्ड परीक्षा", "board exam", "10वीं", "12वीं", "टाइम टेबल", "डेटशीट", "समय सारणी",
+    "date sheet", "time table", "डमी एडमिट कार्ड", "dummy admit card", "मॉडल पेपर", "model paper",
+    # Scholarships & School Entrance Exams
     "nmms", "nmmss", "रमन टैलेंट", "रामानुजन", "ramanujan", "cv raman", "नवोदय", "jnvst", "navodaya",
     "सैनिक स्कूल", "aissee", "sainik school", "सिमुलतला", "sav admission", "simultala",
-    "मैट्रिक परीक्षा", "इंटर परीक्षा", "मेधा छात्रवृत्ति", "अटल आवासीय", "atal awasiya",
+    "मेधा छात्रवृत्ति", "अटल आवासीय", "atal awasiya",
+    # Polytechnic & ITI
     "पॉलिटेक्निक", "polytechnic", "jeecup", "dcece", "iticat", "iti admission",
-    "मेधासॉफ्ट", "कन्या उत्थान", "विद्याज्ञान", "vidyagyan", "बोर्ड परीक्षा", "board exam",
+    # State Schemes
+    "मेधासॉफ्ट", "कन्या उत्थान", "विद्याज्ञान", "vidyagyan",
     "hall ticket", "admit card", "एडमिट कार्ड", "प्रवेश पत्र"
 ]
 
@@ -56,7 +67,7 @@ def scrape_newspapers() -> list:
         for a in soup.find_all("a", href=True):
             title = a.get_text().strip()
             href = a["href"].strip()
-            if len(title) > 20 and is_relevant_article(title):
+            if len(title) > 15 and is_relevant_article(title):
                 full_url = href if href.startswith("http") else "https://www.livehindustan.com" + href
                 if full_url not in [n["link"] for n in notices]:
                     notices.append({
@@ -77,7 +88,7 @@ def scrape_newspapers() -> list:
         for a in soup.find_all("a", href=True):
             title = a.get_text().strip()
             href = a["href"].strip()
-            if len(title) > 20 and is_relevant_article(title):
+            if len(title) > 15 and is_relevant_article(title):
                 full_url = href if href.startswith("http") else "https://www.prabhatkhabar.com" + href
                 if full_url not in [n["link"] for n in notices]:
                     notices.append({
@@ -103,7 +114,7 @@ def scrape_newspapers() -> list:
                 if t_elem is not None and l_elem is not None:
                     title = (t_elem.text or "").strip()
                     link = (l_elem.text or "").strip()
-                    if len(title) > 20 and is_relevant_article(title):
+                    if len(title) > 15 and is_relevant_article(title):
                         if link not in [n["link"] for n in notices]:
                             notices.append({
                                 "exam_id": "hindi_newspaper_alert",
@@ -130,7 +141,7 @@ def scrape_newspapers() -> list:
                 if t_elem is not None and l_elem is not None:
                     title = (t_elem.text or "").strip()
                     link = (l_elem.text or "").strip()
-                    if len(title) > 20 and is_relevant_article(title):
+                    if len(title) > 15 and is_relevant_article(title):
                         if link not in [n["link"] for n in notices]:
                             notices.append({
                                 "exam_id": "hindi_newspaper_alert",

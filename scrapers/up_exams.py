@@ -5,14 +5,14 @@ from scrapers.base import fetch_html
 def scrape_up_exams() -> list:
     """
     Scrapes key Uttar Pradesh portals:
-    - UPMSP (UP Board 10th & 12th)
+    - UPMSP (UP Board 10th High School & 12th Intermediate)
     - JEECUP (UP Polytechnic Entrance)
     - VidyaGyan School (Class 6 Rural Talent)
-    Strictly filters out old archive years (2024-25, 2023-24, etc.).
+    Strictly filters out old archive years (2024-25, 2023-24, etc.) and staff circulars.
     """
     notices = []
     
-    # 1. UPMSP
+    # 1. UPMSP (UP Board 10th & 12th)
     html_upmsp = fetch_html("https://upmsp.edu.in", timeout=12)
     if html_upmsp:
         soup = BeautifulSoup(html_upmsp, "html.parser")
@@ -20,19 +20,29 @@ def scrape_up_exams() -> list:
             t = a.get_text().strip()
             h = a["href"].strip()
             t_lower = t.lower()
+            
+            # Skip old years and internal teacher/staff upload circulars
             if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
                 continue
-            if any(k in t_lower or k in h.lower() for k in ["समय सारणी", "admit", "विज्ञप्ति", "हाईस्कूल", "इण्टरमीडिएट"]):
-                if len(t) > 15:
+            if any(k in t_lower for k in ["शिक्षकों", "कार्मिकों", "teacher", "staff", "tender", "clerk"]):
+                continue
+                
+            if any(k in t_lower or k in h.lower() for k in [
+                "समय सारणी", "time table", "date sheet", "admit", "प्रवेश पत्र",
+                "हाईस्कूल", "हाई स्कूल", "इण्टरमीडिएट", "इंटरमीडिएट", "परीक्षा केंद्र", "मॉडल पेपर"
+            ]):
+                if len(t) > 10:
                     full_url = h if h.startswith("http") else "https://upmsp.edu.in/" + h.lstrip("/")
-                    notices.append({
-                        "exam_id": "upmsp_board",
-                        "source_name": "UP Board (UPMSP प्रयागराज)",
-                        "title": t,
-                        "link": full_url,
-                        "snippet": t
-                    })
-                    break
+                    if full_url not in [n["link"] for n in notices]:
+                        notices.append({
+                            "exam_id": "upmsp_board",
+                            "source_name": "UP Board (UPMSP प्रयागराज)",
+                            "title": t,
+                            "link": full_url,
+                            "snippet": t
+                        })
+                        if len(notices) >= 2:
+                            break
                     
     # 2. JEECUP
     html_jeecup = fetch_html("https://jeecup.admissions.nic.in", timeout=12)
