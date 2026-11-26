@@ -12,6 +12,7 @@ AI_MODEL = "openai/gpt-oss-120b"
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 
 COACHING_NAME = os.getenv("COACHING_NAME", "Sagar Coaching Centre, Bhagwanpur")
 COACHING_PHONE = os.getenv("COACHING_PHONE", "+91 91101 13671")

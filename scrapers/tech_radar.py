@@ -6,23 +6,63 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import email.utils
 from bs4 import BeautifulSoup
-from config import BROWSER_HEADERS
+from config import BROWSER_HEADERS, GITHUB_TOKEN
 
 # Strict Freshness Window: Ignore any release older than 7 days
 MAX_FRESHNESS_DAYS = 7
 
 GITHUB_CORE_REPOS = [
+    # Top Runtimes & Languages
     {"name": "Node.js", "repo": "nodejs/node", "official_download": "https://nodejs.org/en/download"},
+    {"name": "Bun (Fast JS Runtime)", "repo": "oven-sh/bun", "official_download": "https://bun.sh/"},
+    {"name": "Deno", "repo": "denoland/deno", "official_download": "https://deno.land/"},
+    {"name": "Rust", "repo": "rust-lang/rust", "official_download": "https://www.rust-lang.org/tools/install"},
+    {"name": "Flutter SDK", "repo": "flutter/flutter", "official_download": "https://docs.flutter.dev/get-started/install/windows"},
+    {"name": "PHP", "repo": "php/php-src", "official_download": "https://windows.php.net/download/"},
+    {"name": "Ruby for Windows", "repo": "oneclick/rubyinstaller2", "official_download": "https://rubyinstaller.org/downloads/"},
+
+    # Top Databases & Servers
+    {"name": "Redis for Windows", "repo": "tporadowski/redis", "official_download": "https://github.com/tporadowski/redis/releases"},
+    {"name": "Apache Tomcat", "repo": "apache/tomcat", "official_download": "https://tomcat.apache.org/"},
+    {"name": "DBeaver Universal DB Tool", "repo": "dbeaver/dbeaver", "official_download": "https://dbeaver.io/download/"},
+
+    # Top IDEs, Compilers & Dev Tools
     {"name": "VS Code", "repo": "microsoft/vscode", "official_download": "https://code.visualstudio.com/Download"},
     {"name": "Git for Windows", "repo": "git-for-windows/git", "official_download": "https://git-scm.com/download/win"},
-    {"name": "Ollama (Local AI)", "repo": "ollama/ollama", "official_download": "https://ollama.com/download"},
     {"name": "Apache NetBeans", "repo": "apache/netbeans", "official_download": "https://netbeans.apache.org/front/main/download/"},
-    {"name": "Adoptium OpenJDK 21 (Java)", "repo": "adoptium/temurin21-binaries", "official_download": "https://adoptium.net/temurin/releases/"},
-    {"name": "Adoptium OpenJDK 17 (Java)", "repo": "adoptium/temurin17-binaries", "official_download": "https://adoptium.net/temurin/releases/"},
     {"name": "Eclipse IDE", "repo": "eclipse-platform/eclipse.platform", "official_download": "https://www.eclipse.org/downloads/"},
     {"name": "MinGW-w64 (GCC Compiler)", "repo": "niXman/mingw-builds-binaries", "official_download": "https://winlibs.com/"},
-    {"name": "Docker Desktop", "repo": "docker/docker-ce", "official_download": "https://www.docker.com/products/docker-desktop/"},
-    {"name": "Go (Golang)", "repo": "golang/go", "official_download": "https://go.dev/dl/"}
+    {"name": "Bruno (API Client)", "repo": "usebruno/bruno", "official_download": "https://www.usebruno.com/downloads"},
+
+    # Trending Local AI & Agent Tools (Huge YouTube Search)
+    {"name": "Ollama (Local AI)", "repo": "ollama/ollama", "official_download": "https://ollama.com/download"},
+    {"name": "ComfyUI (Local Image/Video AI)", "repo": "comfyanonymous/ComfyUI", "official_download": "https://github.com/comfyanonymous/ComfyUI"},
+    {"name": "Stable Diffusion WebUI", "repo": "AUTOMATIC1111/stable-diffusion-webui", "official_download": "https://github.com/AUTOMATIC1111/stable-diffusion-webui"},
+    {"name": "Jan AI (Offline Local ChatGPT)", "repo": "janhq/jan", "official_download": "https://jan.ai/"},
+    {"name": "Continue (Free AI in VS Code)", "repo": "continuedev/continue", "official_download": "https://continue.dev/"},
+    {"name": "Unsloth (Local AI Fine-Tuning)", "repo": "unslothai/unsloth", "official_download": "https://github.com/unslothai/unsloth"},
+    {"name": "Claude Code CLI", "repo": "anthropics/claude-code", "official_download": "https://github.com/anthropics/claude-code"},
+
+    # Java JDKs
+    {"name": "Adoptium OpenJDK 21 (Java)", "repo": "adoptium/temurin21-binaries", "official_download": "https://adoptium.net/temurin/releases/"},
+    {"name": "Adoptium OpenJDK 17 (Java)", "repo": "adoptium/temurin17-binaries", "official_download": "https://adoptium.net/temurin/releases/"},
+
+    # High-Traffic Windows Desktop Apps & Utilities (Massive YouTube Search)
+    {"name": "Notepad++", "repo": "notepad-plus-plus/notepad-plus-plus", "official_download": "https://notepad-plus-plus.org/downloads/"},
+    {"name": "OBS Studio", "repo": "obsproject/obs-studio", "official_download": "https://obsproject.com/download"},
+    {"name": "Rufus (Bootable USB Tool)", "repo": "pbatard/rufus", "official_download": "https://rufus.ie/en/"},
+    {"name": "Microsoft PowerToys", "repo": "microsoft/PowerToys", "official_download": "https://github.com/microsoft/PowerToys/releases"},
+    {"name": "Audacity (Audio Editor)", "repo": "audacity/audacity", "official_download": "https://www.audacityteam.org/download/"},
+    {"name": "Blender 3D", "repo": "blender/blender", "official_download": "https://www.blender.org/download/"},
+    {"name": "HandBrake Video Converter", "repo": "HandBrake/HandBrake", "official_download": "https://handbrake.fr/downloads.php"},
+    {"name": "ShareX Screen Capture", "repo": "ShareX/ShareX", "official_download": "https://getsharex.com/"},
+    {"name": "Scrcpy (Android Screen Mirror)", "repo": "Genymobile/scrcpy", "official_download": "https://github.com/Genymobile/scrcpy/releases"},
+    {"name": "Ventoy (Multiboot USB)", "repo": "ventoy/Ventoy", "official_download": "https://www.ventoy.net/en/download.html"},
+    {"name": "RustDesk (Remote Desktop)", "repo": "rustdesk/rustdesk", "official_download": "https://rustdesk.com/"},
+    {"name": "qBittorrent", "repo": "qbittorrent/qBittorrent", "official_download": "https://www.qbittorrent.org/download.php"},
+    {"name": "PuTTY SSH Client", "repo": "SimonTatham/putty", "official_download": "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html"},
+    {"name": "Wireshark", "repo": "wireshark/wireshark", "official_download": "https://www.wireshark.org/download.html"},
+    {"name": "Godot Game Engine", "repo": "godotengine/godot", "official_download": "https://godotengine.org/download/windows/"}
 ]
 
 def format_freshness_badge(dt_utc: datetime) -> tuple[bool, str, int]:
@@ -98,6 +138,8 @@ def check_mysql_official():
     items = []
     url = "https://api.github.com/repos/mysql/mysql-server/tags?per_page=3"
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    if GITHUB_TOKEN:
+        headers["Authorization"] = f"token {GITHUB_TOKEN}"
     try:
         resp = requests.get(url, headers=headers, timeout=6)
         if resp.status_code == 200:
@@ -121,12 +163,89 @@ def check_mysql_official():
         print(f"Error checking MySQL official: {e}")
     return items
 
+def check_golang_official():
+    """
+    Directly checks official Google Go download API for the latest Go release.
+    """
+    items = []
+    url = "https://go.dev/dl/?mode=json"
+    try:
+        resp = requests.get(url, headers=BROWSER_HEADERS, timeout=6)
+        if resp.status_code == 200:
+            data = resp.json()
+            if data and isinstance(data, list):
+                latest = data[0]
+                version_str = latest.get("version", "") # e.g. "go1.27.4"
+                clean_ver = version_str.replace("go", "")
+                items.append({
+                    "tool_id": f"golang_{clean_ver.replace('.', '_')}",
+                    "tool_name": f"Go (Golang) {clean_ver}",
+                    "version_tag": clean_ver,
+                    "title": f"Go {clean_ver} Released (Golang for Windows 11)",
+                    "link": f"https://go.dev/dl/{version_str}.windows-amd64.msi",
+                    "release_notes_url": f"https://go.dev/doc/devel/release#{version_str}",
+                    "content_snippet": f"Official Go {clean_ver} 64-bit MSI installer for Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "age_days": 0
+                })
+    except Exception as e:
+        print(f"Error checking Go official: {e}")
+    return items
+
+def check_postgresql_official():
+    """
+    Directly checks official PostgreSQL versions API for the current supported release.
+    """
+    items = []
+    url = "https://www.postgresql.org/versions.json"
+    try:
+        resp = requests.get(url, headers=BROWSER_HEADERS, timeout=6)
+        if resp.status_code == 200:
+            data = resp.json()
+            if data and isinstance(data, list):
+                # find current major supported release
+                current = next((d for d in data if d.get("current") and d.get("supported")), None)
+                if not current:
+                    current = data[-1]
+                major = current.get("major", "19")
+                minor = current.get("latestMinor", "0")
+                full_ver = f"{major}.{minor}" if minor != "0" else major
+                rel_date_str = current.get("relDate", "") # e.g. "2026-11-19"
+                
+                age_days = 0
+                badge = "🟢 LATEST OFFICIAL"
+                if rel_date_str:
+                    try:
+                        dt = datetime.strptime(rel_date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                        is_fresh, badge, age_days = format_freshness_badge(dt)
+                    except Exception:
+                        pass
+                
+                items.append({
+                    "tool_id": f"postgresql_{full_ver.replace('.', '_')}",
+                    "tool_name": f"PostgreSQL {full_ver}",
+                    "version_tag": full_ver,
+                    "title": f"PostgreSQL {full_ver} Released for Windows 11",
+                    "link": "https://www.postgresql.org/download/windows/",
+                    "release_notes_url": f"https://www.postgresql.org/docs/release/{full_ver}/",
+                    "content_snippet": f"Official PostgreSQL {full_ver} with pgAdmin 4 for Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": badge,
+                    "age_days": age_days
+                })
+    except Exception as e:
+        print(f"Error checking PostgreSQL official: {e}")
+    return items
+
 def check_github_releases():
     """
     Checks GitHub for the latest releases and filters by published date.
     """
     items = []
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    if GITHUB_TOKEN:
+        headers["Authorization"] = f"token {GITHUB_TOKEN}"
     
     for tool in GITHUB_CORE_REPOS:
         repo = tool["repo"]
@@ -243,12 +362,132 @@ def check_trending_tech_news():
             
     return items
 
+def check_windows_popular_apps():
+    """
+    Directly checks newest official releases for high-traffic Windows desktop applications
+    such as Typing Master, VirtualBox, 7-Zip, WinRAR, and XAMPP.
+    """
+    items = []
+    
+    # 1. Typing Master
+    try:
+        r = requests.get("https://www.typingmaster.com/", headers=BROWSER_HEADERS, timeout=6)
+        if r.status_code == 200:
+            m = re.search(r"TypingMaster\s*(\d+(\.\d+)*)", r.text, re.I)
+            v = m.group(1) if m else "12"
+            items.append({
+                "tool_id": f"typingmaster_{v.replace('.', '_')}",
+                "tool_name": f"Typing Master {v}",
+                "version_tag": v,
+                "title": f"Typing Master {v} Released for Windows 11",
+                "link": "https://www.typingmaster.com/typing-tutor/free-download.html",
+                "release_notes_url": "https://www.typingmaster.com/",
+                "content_snippet": f"Official Typing Master {v} free download for Windows 11 / 10.",
+                "update_type": "Software Version Release",
+                "release_badge": "🟢 LATEST OFFICIAL",
+                "age_days": 0
+            })
+    except Exception as e:
+        print(f"Error checking Typing Master: {e}")
+
+    # 2. VirtualBox
+    try:
+        r = requests.get("https://download.virtualbox.org/virtualbox/LATEST.TXT", headers=BROWSER_HEADERS, timeout=6)
+        if r.status_code == 200:
+            v = r.text.strip()
+            items.append({
+                "tool_id": f"virtualbox_{v.replace('.', '_')}",
+                "tool_name": f"Oracle VirtualBox {v}",
+                "version_tag": v,
+                "title": f"VirtualBox {v} Released for Windows 11",
+                "link": "https://www.virtualbox.org/wiki/Downloads",
+                "release_notes_url": "https://www.virtualbox.org/",
+                "content_snippet": f"Official Oracle VirtualBox {v} release for Windows hosts.",
+                "update_type": "Software Version Release",
+                "release_badge": "🟢 LATEST OFFICIAL",
+                "age_days": 0
+            })
+    except Exception as e:
+        print(f"Error checking VirtualBox: {e}")
+
+    # 3. 7-Zip
+    try:
+        r = requests.get("https://www.7-zip.org/", headers=BROWSER_HEADERS, timeout=6)
+        if r.status_code == 200:
+            m = re.search(r"Download 7-Zip (\d+\.\d+)", r.text)
+            v = m.group(1) if m else "26.06"
+            items.append({
+                "tool_id": f"7zip_{v.replace('.', '_')}",
+                "tool_name": f"7-Zip {v}",
+                "version_tag": v,
+                "title": f"7-Zip {v} Released for Windows 11",
+                "link": "https://www.7-zip.org/",
+                "release_notes_url": "https://www.7-zip.org/",
+                "content_snippet": f"Official 7-Zip {v} 64-bit installer for Windows 11.",
+                "update_type": "Software Version Release",
+                "release_badge": "🟢 LATEST OFFICIAL",
+                "age_days": 0
+            })
+    except Exception as e:
+        print(f"Error checking 7-Zip: {e}")
+
+    # 4. WinRAR
+    try:
+        r = requests.get("https://www.rarlab.com/download.htm", headers=BROWSER_HEADERS, timeout=6)
+        if r.status_code == 200:
+            m = re.search(r"WinRAR\s*(\d+\.\d+)", r.text, re.I)
+            v = m.group(1) if m else "7.10"
+            items.append({
+                "tool_id": f"winrar_{v.replace('.', '_')}",
+                "tool_name": f"WinRAR {v}",
+                "version_tag": v,
+                "title": f"WinRAR {v} Released for Windows 11 (64-bit)",
+                "link": "https://www.rarlab.com/download.htm",
+                "release_notes_url": "https://www.rarlab.com/",
+                "content_snippet": f"Official WinRAR {v} 64-bit final version for Windows 11.",
+                "update_type": "Software Version Release",
+                "release_badge": "🟢 LATEST OFFICIAL",
+                "age_days": 0
+            })
+    except Exception as e:
+        print(f"Error checking WinRAR: {e}")
+
+    # 5. XAMPP
+    try:
+        r = requests.get("https://sourceforge.net/projects/xampp/rss?path=/XAMPP%20Windows", headers=BROWSER_HEADERS, timeout=6)
+        if r.status_code == 200:
+            root = ET.fromstring(r.content)
+            item = root.find(".//item")
+            title = item.find("title").text if item is not None else ""
+            m = re.search(r"/(\d+\.\d+\.\d+)/", title)
+            v = m.group(1) if m else "8.5.13"
+            items.append({
+                "tool_id": f"xampp_{v.replace('.', '_')}",
+                "tool_name": f"XAMPP {v}",
+                "version_tag": v,
+                "title": f"XAMPP {v} Released (Apache + MySQL + PHP for Windows)",
+                "link": "https://www.apachefriends.org/download.html",
+                "release_notes_url": "https://www.apachefriends.org/",
+                "content_snippet": f"Official XAMPP {v} installer package for Windows 11.",
+                "update_type": "Software Version Release",
+                "release_badge": "🟢 LATEST OFFICIAL",
+                "age_days": 0
+            })
+    except Exception as e:
+        print(f"Error checking XAMPP: {e}")
+
+    return items
+
 def scrape_all_tech():
     """
-    Master function combining Python official, MySQL official, GitHub releases, and trending AI / security bugs.
+    Master function combining Python, Go, PostgreSQL, MySQL, popular desktop apps (TypingMaster, VirtualBox, 7-Zip, WinRAR, XAMPP),
+    GitHub releases (40+ tools), and trending AI / security bugs.
     """
     python_items = check_python_official()
+    golang_items = check_golang_official()
+    postgres_items = check_postgresql_official()
     mysql_items = check_mysql_official()
+    desktop_apps = check_windows_popular_apps()
     releases = check_github_releases()
     news = check_trending_tech_news()
-    return python_items + mysql_items + releases + news
+    return python_items + golang_items + postgres_items + mysql_items + desktop_apps + releases + news

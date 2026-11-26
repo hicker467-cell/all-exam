@@ -84,13 +84,29 @@ def process_tech_item(item: dict, dry_run: bool = False):
         return True
     return False
 
-def run_tech_radar(dry_run: bool = False, max_alerts: int = 1):
+def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
     print("=" * 65, flush=True)
     print("🚀 Coding with Sudhir - Tech & AI Release Radar Engine", flush=True)
     print("=" * 65, flush=True)
     
     items = scrape_all_tech()
     print(f"Found {len(items)} total candidate tech updates.", flush=True)
+
+    # Strict Priority Sorting:
+    # 1. Developer Software Version Releases (Newest / Fresh)
+    # 2. Critical Security Vulnerabilities (0-day, CVE)
+    # 3. Trending Tech & AI News
+    def priority_rank(it):
+        ut = it.get("update_type", "")
+        age = it.get("age_days", 99)
+        if ut == "Software Version Release":
+            return (0, age)
+        elif ut == "Critical Bug / Security Patch":
+            return (1, age)
+        else:
+            return (2, age)
+
+    items.sort(key=priority_rank)
     
     processed = 0
     for item in items:

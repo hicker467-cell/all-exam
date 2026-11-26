@@ -34,6 +34,17 @@ Source URL: {source_url}
 Content Snippet: {content_snippet[:2000]}
 
 Determine if this is worth creating a short YouTube tutorial or walkthrough for developers/students.
+
+STRICT REJECTION RULES (set "is_worthy_for_video": false):
+1. REJECT if it is a personal blog essay, opinion piece, or discussion (e.g., "Can you launch a solo business", "Ask HN:", "Estimating sales").
+2. REJECT if it is a hobby game, personal side-project, toy demo, or experimental tool with no mainstream traction (e.g. Worker755).
+3. REJECT if it cannot be installed, run, or configured on a developer's machine (Windows 11 / VS Code / Terminal).
+
+ACCEPT ONLY (set "is_worthy_for_video": true) IF:
+1. It is an official version release of a major developer tool, database, compiler, or IDE (Node, Python, MySQL, PostgreSQL, MongoDB, Redis, PHP, Flutter, Bun, Rust, NetBeans, VS Code, Tomcat).
+2. It is a trending, practical AI tool/IDE that developers can install on Windows (Ollama, ComfyUI, Windsurf, Cursor, Continue, Jan AI, LM Studio, Claude Code).
+3. It is a high-severity developer security bug / CVE that developers must patch immediately.
+
 Respond in strict JSON format:
 {{
   "is_worthy_for_video": true,
