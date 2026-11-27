@@ -241,5 +241,15 @@ def run_all_scrapers():
     except Exception as e:
         print(f"Error running Tech Radar: {e}")
 
+    # Run Daily YouTube & Google Search Trends Radar
+    print("\n" + "=" * 70)
+    print("📈 Launching Sagar Coaching - Daily YouTube & Google Trends Radar")
+    print("=" * 70)
+    try:
+        from youtube_trends_radar import run_youtube_trends_radar
+        run_youtube_trends_radar()
+    except Exception as e:
+        print(f"Error running YouTube Trends Radar: {e}")
+
 if __name__ == "__main__":
     run_all_scrapers()
