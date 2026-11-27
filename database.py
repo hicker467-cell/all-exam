@@ -73,7 +73,14 @@ def is_tech_duplicate(dedup_hash: str, link: str = "", title: str = "") -> bool:
             if db.tech_notifications.find_one({"link": {"$regex": f"^{escaped_link}"}}) is not None:
                 return True
 
-    # 3. CVE identifier check (e.g. CVE-2026-114938)
+    # 3. Title check against channel production tracker / completed videos
+    if title:
+        clean_t = title.strip().lower()
+        # Direct regex match or check if title keywords already completed
+        if db.tech_notifications.find_one({"title": {"$regex": re.escape(clean_t), "$options": "i"}}) is not None:
+            return True
+
+    # 4. CVE identifier check (e.g. CVE-2026-114938)
     if title:
         cve_match = re.search(r"cve-\d{4}-\d+", title.lower())
         if cve_match:
