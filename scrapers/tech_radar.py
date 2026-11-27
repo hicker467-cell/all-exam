@@ -481,8 +481,10 @@ def check_windows_popular_apps():
 def scrape_all_tech():
     """
     Master function combining Python, Go, PostgreSQL, MySQL, popular desktop apps (TypingMaster, VirtualBox, 7-Zip, WinRAR, XAMPP),
-    GitHub releases (40+ tools), and trending AI / security bugs.
+    GitHub releases (40+ tools), trending AI / security bugs, and Live Google Search Error Queries.
     """
+    from scrapers.error_hunter import hunt_google_search_errors
+    
     python_items = check_python_official()
     golang_items = check_golang_official()
     postgres_items = check_postgresql_official()
@@ -490,4 +492,5 @@ def scrape_all_tech():
     desktop_apps = check_windows_popular_apps()
     releases = check_github_releases()
     news = check_trending_tech_news()
-    return python_items + golang_items + postgres_items + mysql_items + desktop_apps + releases + news
+    google_errors = hunt_google_search_errors()
+    return python_items + golang_items + postgres_items + mysql_items + desktop_apps + releases + news + google_errors
