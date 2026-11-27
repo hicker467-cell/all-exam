@@ -73,10 +73,40 @@ def is_tech_duplicate(dedup_hash: str, link: str = "", title: str = "") -> bool:
             if db.tech_notifications.find_one({"link": {"$regex": f"^{escaped_link}"}}) is not None:
                 return True
 
-    # 3. Title check against channel production tracker / completed videos
+    # 3. Smart Keyword & Version check against completed channel videos
     if title:
+        # Extract version number (e.g. "19", "1.27.4", "1.4.5", "26.06", "0.40.18")
+        ver_match = re.search(r"(\d+(\.\d+)+|\b\d{2,}\b)", title.lower())
+        found_ver = ver_match.group(0) if ver_match else ""
+        
+        # Extract key tool keywords
+        known_tools = ["postgresql", "postgres", "golang", "go", "bun", "ruby", "php", "7-zip", "7zip", 
+                       "winrar", "virtualbox", "ollama", "xampp", "mysql", "node", "vscode", "dbeaver", "bruno"]
+        found_tool = ""
+        for kt in known_tools:
+            if re.search(rf"\b{kt}\b", title.lower()):
+                found_tool = kt
+                break
+                
+        if found_tool and found_ver:
+            # Check if any completed video in db has BOTH the tool keyword and this version
+            match_doc = db.tech_notifications.find_one({
+                "$and": [
+                    {"$or": [
+                        {"title": {"$regex": rf"\b{found_tool}\b", "$options": "i"}},
+                        {"tool_name": {"$regex": rf"\b{found_tool}\b", "$options": "i"}}
+                    ]},
+                    {"$or": [
+                        {"title": {"$regex": rf"\b{re.escape(found_ver)}\b", "$options": "i"}},
+                        {"version_tag": {"$regex": rf"\b{re.escape(found_ver)}\b", "$options": "i"}}
+                    ]}
+                ]
+            })
+            if match_doc is not None:
+                return True
+
+        # Fallback direct regex
         clean_t = title.strip().lower()
-        # Direct regex match or check if title keywords already completed
         if db.tech_notifications.find_one({"title": {"$regex": re.escape(clean_t), "$options": "i"}}) is not None:
             return True
 
