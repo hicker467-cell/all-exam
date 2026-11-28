@@ -55,7 +55,10 @@ def generate_tech_dedup_hash(tool_id: str, version_tag: str, link: str = "", tit
     """
     clean_id = tool_id.lower().strip()
     clean_version = version_tag.lower().strip()
-    clean_link = link.split("?")[0].strip().lower() if link else ""
+    if link and "google.com/search" in link.lower():
+        clean_link = link.strip().lower()
+    else:
+        clean_link = link.split("?")[0].strip().lower() if link else ""
     raw = f"tech:{clean_id}:{clean_version}:{clean_link}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -67,11 +70,16 @@ def is_tech_duplicate(dedup_hash: str, link: str = "", title: str = "") -> bool:
 
     # 2. Canonical Link check (prevents same URL from re-triggering with different parameters)
     if link:
-        clean_link = link.split("?")[0].strip().lower()
-        if clean_link:
-            escaped_link = re.escape(clean_link)
-            if db.tech_notifications.find_one({"link": {"$regex": f"^{escaped_link}"}}) is not None:
+        if "google.com/search" in link.lower():
+            # For search queries, only check exact link match
+            if db.tech_notifications.find_one({"link": link}) is not None:
                 return True
+        else:
+            clean_link = link.split("?")[0].strip().lower()
+            if clean_link:
+                escaped_link = re.escape(clean_link)
+                if db.tech_notifications.find_one({"link": {"$regex": f"^{escaped_link}"}}) is not None:
+                    return True
 
     # 3. Smart Keyword & Version check against completed channel videos
     if title:
