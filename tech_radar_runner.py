@@ -92,19 +92,31 @@ def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
     items = scrape_all_tech()
     print(f"Found {len(items)} total candidate tech updates.", flush=True)
 
-    # Strict Priority Sorting:
-    # 1. Developer Software Version Releases (Newest / Fresh)
-    # 2. Critical Security Vulnerabilities (0-day, CVE)
-    # 3. Trending Tech & AI News
+    # 3-Tier Smart Priority Sorting Engine
     def priority_rank(it):
+        score = it.get("priority_score", 0)
         ut = it.get("update_type", "")
         age = it.get("age_days", 99)
-        if ut == "Software Version Release":
-            return (0, age)
-        elif ut == "Critical Bug / Security Patch":
-            return (1, age)
-        else:
-            return (2, age)
+        
+        if score <= 0:
+            if ut == "Software Version Release":
+                if age <= 2:
+                    score = 96 - (age * 2)
+                elif age <= 7:
+                    score = 86 - age
+                else:
+                    score = 65
+            elif ut == "Universal Laptop / Windows Issue":
+                score = 88
+            elif ut == "Critical Bug / Security Patch":
+                score = 92 if age <= 3 else 75
+            elif ut == "High Search Error Fix":
+                score = 72
+            else:
+                score = 60
+            it["priority_score"] = score
+            
+        return -score
 
     items.sort(key=priority_rank)
     

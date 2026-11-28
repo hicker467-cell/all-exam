@@ -131,12 +131,49 @@ def check_python_official():
         print(f"Error checking Python official: {e}")
     return items
 
-def check_mysql_official():
+def check_nodejs_official():
     """
-    Directly checks MySQL official repository for the newest MySQL release tags.
+    Directly checks nodejs.org official releases index for the newest active LTS release.
     """
     items = []
-    url = "https://api.github.com/repos/mysql/mysql-server/tags?per_page=3"
+    url = "https://nodejs.org/dist/index.json"
+    try:
+        resp = requests.get(url, headers=BROWSER_HEADERS, timeout=6)
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, list):
+                for release in data:
+                    lts = release.get("lts")
+                    if lts:
+                        ver = release.get("version", "").lstrip("v")
+                        date_str = release.get("date", "")
+                        dt = datetime.strptime(date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                        is_fresh, badge, age_days = format_freshness_badge(dt)
+                        items.append({
+                            "tool_id": f"nodejs_{ver.replace('.', '_')}",
+                            "tool_name": f"Node.js {ver} (LTS {lts})",
+                            "version_tag": ver,
+                            "title": f"How to Download and Install Node.js on Windows 11 (v{ver} LTS)",
+                            "link": f"https://nodejs.org/dist/v{ver}/node-v{ver}-x64.msi",
+                            "release_notes_url": f"https://github.com/nodejs/node/releases/tag/v{ver}",
+                            "content_snippet": f"Official Node.js {ver} LTS ({lts}) MSI installer with npm for Windows 11.",
+                            "update_type": "Software Version Release",
+                            "release_badge": badge,
+                            "priority_score": 95 if age_days <= 7 else 88,
+                            "age_days": age_days
+                        })
+                        break
+    except Exception as e:
+        print(f"Error checking Node.js official: {e}")
+    return items
+
+def check_mysql_official():
+    """
+    Directly checks MySQL official repository for the newest MySQL Community Server release tags.
+    Filters out mysql-cluster tags.
+    """
+    items = []
+    url = "https://api.github.com/repos/mysql/mysql-server/tags?per_page=15"
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
     if GITHUB_TOKEN:
         headers["Authorization"] = f"token {GITHUB_TOKEN}"
@@ -144,21 +181,27 @@ def check_mysql_official():
         resp = requests.get(url, headers=headers, timeout=6)
         if resp.status_code == 200:
             data = resp.json()
-            if data:
-                tag = data[0].get("name", "")
-                version = tag.replace("mysql-cluster-", "").replace("mysql-", "")
-                items.append({
-                    "tool_id": f"mysql_{version.replace('.', '_')}",
-                    "tool_name": f"MySQL Server {version}",
-                    "version_tag": version,
-                    "title": f"MySQL Server {version} Released",
-                    "link": "https://dev.mysql.com/downloads/installer/",
-                    "release_notes_url": f"https://github.com/mysql/mysql-server/releases/tag/{tag}",
-                    "content_snippet": f"Official MySQL release {version} for Windows.",
-                    "update_type": "Software Version Release",
-                    "release_badge": "🟢 LATEST OFFICIAL",
-                    "age_days": 0
-                })
+            for entry in data:
+                tag = entry.get("name", "")
+                if "cluster" in tag.lower():
+                    continue
+                m = re.match(r"mysql-(\d+\.\d+\.\d+)", tag)
+                if m:
+                    version = m.group(1)
+                    items.append({
+                        "tool_id": f"mysql_{version.replace('.', '_')}",
+                        "tool_name": f"MySQL Server {version}",
+                        "version_tag": version,
+                        "title": f"How to Download and Install MySQL Server {version} on Windows 11",
+                        "link": "https://dev.mysql.com/downloads/installer/",
+                        "release_notes_url": f"https://github.com/mysql/mysql-server/releases/tag/{tag}",
+                        "content_snippet": f"Official MySQL Community Server {version} with Workbench for Windows 11.",
+                        "update_type": "Software Version Release",
+                        "release_badge": "🟢 LATEST OFFICIAL",
+                        "priority_score": 90,
+                        "age_days": 0
+                    })
+                    break
     except Exception as e:
         print(f"Error checking MySQL official: {e}")
     return items
@@ -486,6 +529,7 @@ def scrape_all_tech():
     from scrapers.error_hunter import hunt_google_search_errors
     
     python_items = check_python_official()
+    nodejs_items = check_nodejs_official()
     golang_items = check_golang_official()
     postgres_items = check_postgresql_official()
     mysql_items = check_mysql_official()
@@ -493,4 +537,4 @@ def scrape_all_tech():
     releases = check_github_releases()
     news = check_trending_tech_news()
     google_errors = hunt_google_search_errors()
-    return python_items + golang_items + postgres_items + mysql_items + desktop_apps + releases + news + google_errors
+    return nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + releases + news + google_errors
