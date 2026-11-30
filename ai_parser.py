@@ -32,7 +32,7 @@ Class 1 to 12 students in Hindi belt (Bihar, UP, MP, Rajasthan, Jharkhand, etc.)
 TARGET EXAMS:
 1. NMMS Scholarship (Class 8)
 2. Navodaya Vidyalaya (JNVST Class 6 & 9)
-3. Sainik School (AISSEE Class 6 & 9)
+3. Sainik School (AISSEE Class 6 & 9) & Rashtriya Military School (RMS CET Class 6 & 9)
 4. Sir CV Raman Science Talent & Ramanujan Maths Talent Search (Class 6-12)
 5. Atal Awasiya Vidyalaya (Class 6 & 9)
 6. Simultala Awasiya Vidyalaya (SAV Class 6)

@@ -20,6 +20,7 @@ from scrapers.bseb_bihar import scrape_bseb_bihar
 from scrapers.bceceb_bihar import scrape_bceceb_bihar
 from scrapers.medhasoft import scrape_medhasoft
 from scrapers.up_exams import scrape_up_exams
+from scrapers.rms_military import scrape_rms_military
 from scrapers.newspapers import scrape_newspapers
 
 # Tech & AI radar for Coding with Sudhir
@@ -211,6 +212,7 @@ def run_all_scrapers():
         ("बिहार पॉलिटेक्निक व ITI (BCECEB)", scrape_bceceb_bihar),
         ("मेधासॉफ्ट छात्रवृत्ति (शिक्षा विभाग)", scrape_medhasoft),
         ("UP Board, JEECUP व विद्याज्ञान (UP)", scrape_up_exams),
+        ("राष्ट्रीय मिलिट्री स्कूल (RMS CET)", scrape_rms_military),
         ("ई-पेपर शिक्षा समाचार (हिन्दुस्तान व प्रभात खबर)", scrape_newspapers)
     ]
     

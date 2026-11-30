@@ -17,6 +17,8 @@ TARGET_KEYWORDS = [
     "nmms", "nmmss", "रमन टैलेंट", "रामानुजन", "ramanujan", "cv raman", "नवोदय", "jnvst", "navodaya",
     "सैनिक स्कूल", "aissee", "sainik school", "सिमुलतला", "sav admission", "simultala",
     "मेधा छात्रवृत्ति", "अटल आवासीय", "atal awasiya",
+    # Rashtriya Military School (RMS CET)
+    "rms cet", "राष्ट्रीय मिलिट्री स्कूल", "rashtriya military school", "मिलिट्री स्कूल", "rms प्रवेश परीक्षा",
     # Polytechnic & ITI
     "पॉलिटेक्निक", "polytechnic", "jeecup", "dcece", "iticat", "iti admission",
     # State Schemes
