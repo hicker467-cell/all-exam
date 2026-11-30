@@ -5,7 +5,7 @@ import sys
 # Ensure current directory is on sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from database import generate_tech_dedup_hash, is_tech_duplicate, save_tech_notification
+from database import generate_tech_dedup_hash, is_tech_duplicate, save_tech_notification, is_video_already_on_channel
 from ai_tech_parser import analyze_tech_update
 from tech_notifier import send_tech_telegram_alert
 from scrapers.tech_radar import scrape_all_tech
@@ -20,6 +20,11 @@ def process_tech_item(item: dict, dry_run: bool = False):
     update_type = item.get("update_type", "Software Release")
     
     print(f"\n🔎 [TECH SCAN] Checking: {title} ({version_tag})", flush=True)
+
+    # 0. Check MongoDB channel_completed_videos to see if already made
+    if is_video_already_on_channel(title):
+        print(f"⏭️ [ALREADY ON CHANNEL] '{title}' found in MongoDB channel_completed_videos. Skipping.", flush=True)
+        return False
     
     # 1. Deduplication Check
     dedup_hash = generate_tech_dedup_hash(tool_id, version_tag, link=link, title=title)

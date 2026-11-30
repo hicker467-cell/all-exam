@@ -140,3 +140,31 @@ def save_tech_notification(doc: dict) -> bool:
         return True
     except Exception as e:
         return False
+
+def is_video_already_on_channel(title: str) -> bool:
+    """
+    Checks MongoDB collection 'channel_completed_videos' to see
+    if @CodingWithSudhir has already produced and uploaded this topic.
+    Zero hardcoding - dynamically synced from channel tracker.
+    """
+    try:
+        db = get_db()
+        clean = re.sub(r"[^a-zA-Z0-9\s]", " ", title).lower()
+        words = [w for w in clean.split() if len(w) > 3]
+        if not words:
+            return False
+            
+        # 1. Exact regex match
+        if db.channel_completed_videos.find_one({"title": {"$regex": re.escape(title.strip()), "$options": "i"}}):
+            return True
+            
+        # 2. Key phrases match (e.g. 'python not recognized', 'install node.js', 'install mysql')
+        # Check if first 3 key words match an existing document's keywords
+        if len(words) >= 2:
+            query_subset = words[:3]
+            if db.channel_completed_videos.find_one({"keywords": {"$all": query_subset}}):
+                return True
+                
+        return False
+    except Exception:
+        return False
