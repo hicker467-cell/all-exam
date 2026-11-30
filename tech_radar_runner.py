@@ -11,23 +11,6 @@ from tech_notifier import send_tech_telegram_alert
 from scrapers.tech_radar import scrape_all_tech
 from content_extractor import extract_content_from_link
 
-# Master Channel Blacklist - Topics already recorded and live on @CodingWithSudhir
-ALREADY_PRODUCED_KEYWORDS = [
-    "python is not recognized", "pip is not recognized", "java is not recognized",
-    "npm is not recognized", "psql is not recognized", "gcc is not recognized",
-    "irm is not recognized", "running scripts is disabled", "mysql root password",
-    "mysql error 1045", "access denied for user root", "port 3306 in use",
-    "java4shell", "cve-2026-114938", "cve-2026-111760", "cve-2026-125396",
-    "typing master", "winrar", "7-zip", "virtualbox",
-    "bun on windows", "ruby on windows", "php on windows", "go on windows",
-    "postgresql 19", "node.js on windows 11", "setup c and c++",
-    "download and install mysql"
-]
-
-def is_already_produced_on_channel(title: str, tool_name: str) -> bool:
-    combined = f"{title.lower()} {tool_name.lower()}"
-    return any(kw in combined for kw in ALREADY_PRODUCED_KEYWORDS)
-
 def process_tech_item(item: dict, dry_run: bool = False):
     tool_id = item.get("tool_id", "")
     version_tag = item.get("version_tag", "")
@@ -37,11 +20,6 @@ def process_tech_item(item: dict, dry_run: bool = False):
     update_type = item.get("update_type", "Software Release")
     
     print(f"\n🔎 [TECH SCAN] Checking: {title} ({version_tag})", flush=True)
-
-    # 0. Skip topics already produced on the channel
-    if is_already_produced_on_channel(title, tool_id):
-        print(f"⏭️ [ALREADY ON CHANNEL] '{title}' has already been produced and uploaded. Skipping.", flush=True)
-        return False
     
     # 1. Deduplication Check
     dedup_hash = generate_tech_dedup_hash(tool_id, version_tag, link=link, title=title)
@@ -99,30 +77,33 @@ def process_tech_item(item: dict, dry_run: bool = False):
     save_tech_notification(payload)
     print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB.", flush=True)
 
-    # 4. Strict Urgent-Only Telegram Filter:
-    # Only send a Telegram alert if a video is URGENTLY REQUIRED TODAY:
-    # - Critical security bug / Day-0 CVE / RCE exploit in the wild
-    # - Breaking viral Day-0 AI model launch (priority score >= 95)
+    # 4. Telegram Notification Filter:
+    # Send Telegram alert for:
+    # - Software Version Releases (New versions of developer tools/languages/databases so we never get late!)
+    # - Critical Security Bugs / Day-0 CVEs / Exploits
     title_lower = title.lower()
     cat_lower = payload.get("category", "").lower()
+    ut_lower = update_type.lower()
     score = item.get("priority_score", 0)
 
-    is_urgent = (
-        "critical bug" in cat_lower
+    should_notify = (
+        "software version release" in ut_lower
+        or "version release" in cat_lower
+        or "release" in ut_lower
+        or "critical bug" in cat_lower
         or "security patch" in cat_lower
         or "cve-" in title_lower
         or "zero-day" in title_lower
         or "vulnerability" in title_lower
-        or "remote code execution" in title_lower
-        or score >= 95
+        or score >= 90
     )
 
-    if is_urgent:
-        print(f"🚨 [URGENT ALERT DETECTED] Dispatching to Telegram immediately!", flush=True)
+    if should_notify:
+        print(f"🚀 [DISPATCHING TELEGRAM ALERT] Important Version Release / Critical Bug detected!", flush=True)
         send_tech_telegram_alert(payload)
         return True
     else:
-        print(f"🤫 [QUIET MODE] Routine release saved to DB only. Telegram notification NOT sent.", flush=True)
+        print(f"🤫 [QUIET MODE] Generic item saved to DB only. Telegram notification NOT sent.", flush=True)
         return True
 
 def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
