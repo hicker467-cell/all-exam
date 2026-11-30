@@ -11,6 +11,23 @@ from tech_notifier import send_tech_telegram_alert
 from scrapers.tech_radar import scrape_all_tech
 from content_extractor import extract_content_from_link
 
+# Master Channel Blacklist - Topics already recorded and live on @CodingWithSudhir
+ALREADY_PRODUCED_KEYWORDS = [
+    "python is not recognized", "pip is not recognized", "java is not recognized",
+    "npm is not recognized", "psql is not recognized", "gcc is not recognized",
+    "irm is not recognized", "running scripts is disabled", "mysql root password",
+    "mysql error 1045", "access denied for user root", "port 3306 in use",
+    "java4shell", "cve-2026-114938", "cve-2026-111760", "cve-2026-125396",
+    "typing master", "winrar", "7-zip", "virtualbox",
+    "bun on windows", "ruby on windows", "php on windows", "go on windows",
+    "postgresql 19", "node.js on windows 11", "setup c and c++",
+    "download and install mysql"
+]
+
+def is_already_produced_on_channel(title: str, tool_name: str) -> bool:
+    combined = f"{title.lower()} {tool_name.lower()}"
+    return any(kw in combined for kw in ALREADY_PRODUCED_KEYWORDS)
+
 def process_tech_item(item: dict, dry_run: bool = False):
     tool_id = item.get("tool_id", "")
     version_tag = item.get("version_tag", "")
@@ -20,6 +37,11 @@ def process_tech_item(item: dict, dry_run: bool = False):
     update_type = item.get("update_type", "Software Release")
     
     print(f"\n🔎 [TECH SCAN] Checking: {title} ({version_tag})", flush=True)
+
+    # 0. Skip topics already produced on the channel
+    if is_already_produced_on_channel(title, tool_id):
+        print(f"⏭️ [ALREADY ON CHANNEL] '{title}' has already been produced and uploaded. Skipping.", flush=True)
+        return False
     
     # 1. Deduplication Check
     dedup_hash = generate_tech_dedup_hash(tool_id, version_tag, link=link, title=title)
@@ -72,17 +94,36 @@ def process_tech_item(item: dict, dry_run: bool = False):
         print(f"🔗 Link:         {payload['link']}", flush=True)
         print("=" * 50 + "\n", flush=True)
         return True
-        
-    # 3. Send Telegram Alert to Sudhir
-    print(f"🚀 [SENDING ALERT] Dispatching to Telegram...", flush=True)
-    delivered = send_tech_telegram_alert(payload)
-    
-    # 4. Save to Database
-    if delivered:
-        save_tech_notification(payload)
-        print(f"💾 [SAVED] Tech update recorded in MongoDB.", flush=True)
+
+    # 3. ALWAYS save to MongoDB database (so Antigravity/laptop can query and filter later)
+    save_tech_notification(payload)
+    print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB.", flush=True)
+
+    # 4. Strict Urgent-Only Telegram Filter:
+    # Only send a Telegram alert if a video is URGENTLY REQUIRED TODAY:
+    # - Critical security bug / Day-0 CVE / RCE exploit in the wild
+    # - Breaking viral Day-0 AI model launch (priority score >= 95)
+    title_lower = title.lower()
+    cat_lower = payload.get("category", "").lower()
+    score = item.get("priority_score", 0)
+
+    is_urgent = (
+        "critical bug" in cat_lower
+        or "security patch" in cat_lower
+        or "cve-" in title_lower
+        or "zero-day" in title_lower
+        or "vulnerability" in title_lower
+        or "remote code execution" in title_lower
+        or score >= 95
+    )
+
+    if is_urgent:
+        print(f"🚨 [URGENT ALERT DETECTED] Dispatching to Telegram immediately!", flush=True)
+        send_tech_telegram_alert(payload)
         return True
-    return False
+    else:
+        print(f"🤫 [QUIET MODE] Routine release saved to DB only. Telegram notification NOT sent.", flush=True)
+        return True
 
 def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
     print("=" * 65, flush=True)
@@ -120,21 +161,28 @@ def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
 
     items.sort(key=priority_rank)
     
-    processed = 0
+    urgent_sent = 0
+    saved_to_db = 0
+    
     for item in items:
-        if processed >= max_alerts:
-            print(f"Reached max limit of {max_alerts} alerts for this scan.", flush=True)
+        # Don't overwhelm Groq API or scan loop, process up to 10 items per run
+        if saved_to_db >= 10 or urgent_sent >= max_alerts:
             break
         try:
-            success = process_tech_item(item, dry_run=dry_run)
-            if success:
-                processed += 1
+            status = process_tech_item(item, dry_run=dry_run)
+            if status is True:
+                saved_to_db += 1
+                # If urgent alert was sent, track it
+                title_lower = item.get("title", "").lower()
+                cat_lower = item.get("update_type", "").lower()
+                if "critical bug" in cat_lower or "security" in cat_lower or "cve-" in title_lower:
+                    urgent_sent += 1
                 time.sleep(1)
         except Exception as e:
             print(f"Error processing {item.get('title')}: {e}", flush=True)
             
     print("\n" + "=" * 65, flush=True)
-    print(f"🎉 Radar Scan Complete! Sent {processed} alerts.", flush=True)
+    print(f"🎉 Radar Scan Complete! Saved {saved_to_db} items to DB. Sent {urgent_sent} urgent alerts.", flush=True)
     print("=" * 65, flush=True)
 
 if __name__ == "__main__":
