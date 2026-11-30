@@ -21,12 +21,7 @@ def process_tech_item(item: dict, dry_run: bool = False):
     
     print(f"\n🔎 [TECH SCAN] Checking: {title} ({version_tag})", flush=True)
 
-    # 0. Check MongoDB channel_completed_videos to see if already made
-    if is_video_already_on_channel(title):
-        print(f"⏭️ [ALREADY ON CHANNEL] '{title}' found in MongoDB channel_completed_videos. Skipping.", flush=True)
-        return False
-    
-    # 1. Deduplication Check
+    # Deduplication Check (Only skip if the exact same link/update was already sent to Telegram)
     dedup_hash = generate_tech_dedup_hash(tool_id, version_tag, link=link, title=title)
     if is_tech_duplicate(dedup_hash, link=link, title=title):
         print(f"⏩ [ALREADY SENT] {title} previously notified. Skipping.", flush=True)
