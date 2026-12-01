@@ -28,6 +28,7 @@ GITHUB_CORE_REPOS = [
     {"name": "VS Code", "repo": "microsoft/vscode", "official_download": "https://code.visualstudio.com/Download"},
     {"name": "Git for Windows", "repo": "git-for-windows/git", "official_download": "https://git-scm.com/download/win"},
     {"name": "Apache NetBeans", "repo": "apache/netbeans", "official_download": "https://netbeans.apache.org/front/main/download/"},
+    {"name": "Dev-C++", "repo": "Embarcadero/Dev-Cpp", "official_download": "https://github.com/Embarcadero/Dev-Cpp/releases"},
     {"name": "MinGW-w64 (GCC Compiler)", "repo": "niXman/mingw-builds-binaries", "official_download": "https://winlibs.com/"},
     {"name": "Bruno (API Client)", "repo": "usebruno/bruno", "official_download": "https://www.usebruno.com/downloads"},
 
@@ -668,11 +669,291 @@ def check_official_non_github_tools():
 
     return items
 
+def check_high_demand_dev_tools():
+    """
+    Checks official release endpoints for high-demand version-wise developer tools:
+    Android Studio, PyCharm, IntelliJ IDEA, Docker Desktop, SSMS, Oracle JDK,
+    Oracle SQL Developer, Code::Blocks, R, RStudio, Postman, MongoDB, and WAMP Server.
+    """
+    items = []
+
+    def add_item(tool_id, tool_name, ver, title, link, rel_url, snippet, badge="🟢 LATEST OFFICIAL", age_days=0, score=95):
+        items.append({
+            "tool_id": tool_id,
+            "tool_name": tool_name,
+            "version_tag": ver,
+            "title": title,
+            "link": link,
+            "release_notes_url": rel_url,
+            "content_snippet": snippet,
+            "update_type": "Software Version Release",
+            "release_badge": badge,
+            "priority_score": score,
+            "age_days": age_days,
+        })
+
+    # 1. Android Studio
+    try:
+        r = requests.get("https://dl.google.com/android/studio/patches/updates.xml", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"(202\d\.\d+\.\d+)", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"android_studio_{v.replace('.', '_')}",
+                    f"Android Studio {v}",
+                    v,
+                    f"Android Studio {v} Released for Windows 11",
+                    "https://developer.android.com/studio",
+                    "https://developer.android.com/studio/releases",
+                    f"Official Android Studio {v} IDE release for Windows 11.",
+                    score=96,
+                )
+    except Exception as e:
+        print(f"Error checking Android Studio: {e}")
+
+    # 2 & 3. PyCharm (PCP) and IntelliJ IDEA (IIU) via JetBrains API
+    for code, name, slug, dl_url in [
+        ("PCP", "PyCharm", "pycharm", "https://www.jetbrains.com/pycharm/download/"),
+        ("IIU", "IntelliJ IDEA", "intellij", "https://www.jetbrains.com/idea/download/"),
+    ]:
+        try:
+            r = requests.get(
+                f"https://data.services.jetbrains.com/products/releases?code={code}&latest=true&type=release",
+                headers=BROWSER_HEADERS,
+                timeout=8,
+            )
+            if r.status_code == 200:
+                rel = r.json().get(code, [{}])[0]
+                v = rel.get("version", "")
+                date_str = rel.get("date", "")
+                if v:
+                    age_days = 0
+                    badge = "🟢 LATEST OFFICIAL"
+                    if date_str:
+                        dt = datetime.strptime(date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                        _, badge, age_days = format_freshness_badge(dt)
+                    add_item(
+                        f"{slug}_{v.replace('.', '_')}",
+                        f"{name} {v}",
+                        v,
+                        f"{name} {v} Released for Windows 11",
+                        dl_url,
+                        dl_url,
+                        f"Official JetBrains {name} {v} release for Windows 11.",
+                        badge=badge,
+                        age_days=age_days,
+                        score=95 if age_days <= 7 else 88,
+                    )
+        except Exception as e:
+            print(f"Error checking {name}: {e}")
+
+    # 4. Docker Desktop
+    try:
+        r = requests.get("https://docs.docker.com/desktop/release-notes/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"\b(4\.\d{1,3}\.\d+)\b", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"docker_desktop_{v.replace('.', '_')}",
+                    f"Docker Desktop {v}",
+                    v,
+                    f"Docker Desktop {v} Released for Windows 11",
+                    "https://www.docker.com/products/docker-desktop/",
+                    "https://docs.docker.com/desktop/release-notes/",
+                    f"Official Docker Desktop {v} release for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking Docker Desktop: {e}")
+
+    # 5. SSMS (SQL Server Management Studio)
+    try:
+        r = requests.get("https://learn.microsoft.com/en-us/sql/ssms/release-notes-ssms", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"SSMS\s+(2[0-9]\.\d+(?:\.\d+)?)", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"ssms_{v.replace('.', '_')}",
+                    f"SSMS {v}",
+                    v,
+                    f"SQL Server Management Studio (SSMS) {v} Released for Windows 11",
+                    "https://learn.microsoft.com/en-us/sql/ssms/download-sql-server-management-studio-ssms",
+                    "https://learn.microsoft.com/en-us/sql/ssms/release-notes-ssms",
+                    f"Official Microsoft SQL Server Management Studio {v} release.",
+                )
+    except Exception as e:
+        print(f"Error checking SSMS: {e}")
+
+    # 6. Oracle JDK
+    try:
+        r = requests.get("https://www.oracle.com/java/technologies/downloads/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"Java\s+(2[1-9]|3[0-9])\b", r.text)
+            if vers:
+                v = sorted(set(vers), key=int)[-1]
+                add_item(
+                    f"oracle_jdk_{v}",
+                    f"Oracle JDK {v}",
+                    v,
+                    f"Oracle Java JDK {v} Released for Windows 11",
+                    "https://www.oracle.com/java/technologies/downloads/",
+                    "https://www.oracle.com/java/technologies/downloads/",
+                    f"Official Oracle Java SE Development Kit (JDK {v}) for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking Oracle JDK: {e}")
+
+    # 7. Oracle SQL Developer
+    try:
+        r = requests.get("https://www.oracle.com/database/sqldeveloper/technologies/download/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"\b(2[4-9]\.\d+\.\d+)\b", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"oracle_sqldev_{v.replace('.', '_')}",
+                    f"Oracle SQL Developer {v}",
+                    v,
+                    f"Oracle SQL Developer {v} Released for Windows 11",
+                    "https://www.oracle.com/database/sqldeveloper/technologies/download/",
+                    "https://www.oracle.com/database/sqldeveloper/technologies/download/",
+                    f"Official Oracle SQL Developer {v} release for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking Oracle SQL Developer: {e}")
+
+    # 8. Code::Blocks
+    try:
+        r = requests.get("https://www.codeblocks.org/downloads/binaries/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"codeblocks-(\d+\.\d+)", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"codeblocks_{v.replace('.', '_')}",
+                    f"Code::Blocks {v}",
+                    v,
+                    f"Code::Blocks {v} (with MinGW) Released for Windows 11",
+                    "https://www.codeblocks.org/downloads/binaries/",
+                    "https://www.codeblocks.org/downloads/binaries/",
+                    f"Official Code::Blocks {v} C/C++ IDE release for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking Code::Blocks: {e}")
+
+    # 9. R Programming
+    try:
+        r = requests.get("https://cran.r-project.org/bin/windows/base/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"R-(\d+\.\d+\.\d+)-win\.exe", r.text)
+            if vers:
+                v = vers[0]
+                add_item(
+                    f"r_lang_{v.replace('.', '_')}",
+                    f"R {v}",
+                    v,
+                    f"R Programming {v} Released for Windows 11",
+                    "https://cran.r-project.org/bin/windows/base/",
+                    "https://cran.r-project.org/bin/windows/base/",
+                    f"Official R {v} statistical computing installer for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking R: {e}")
+
+    # 10. RStudio
+    try:
+        r = requests.get("https://github.com/rstudio/rstudio/tags", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"/releases/tag/v(202\d\.\d+\.\d+)", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"rstudio_{v.replace('.', '_')}",
+                    f"RStudio {v}",
+                    v,
+                    f"RStudio Desktop {v} Released for Windows 11",
+                    "https://posit.co/download/rstudio-desktop/",
+                    f"https://github.com/rstudio/rstudio/releases/tag/v{v}",
+                    f"Official Posit RStudio Desktop {v} release for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking RStudio: {e}")
+
+    # 11. Postman
+    try:
+        r = requests.get("https://dl.pstmn.io/changelog?platform=win64", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            ch = r.json().get("changelog", [{}])[0]
+            v = ch.get("name", "")
+            pub_str = ch.get("createdAt", "")
+            if v:
+                age_days = 0
+                badge = "🟢 LATEST OFFICIAL"
+                if pub_str:
+                    dt = datetime.fromisoformat(pub_str.replace("Z", "+00:00"))
+                    _, badge, age_days = format_freshness_badge(dt)
+                add_item(
+                    f"postman_{v.replace('.', '_')}",
+                    f"Postman {v}",
+                    v,
+                    f"Postman {v} Released for Windows 11",
+                    "https://www.postman.com/downloads/",
+                    "https://www.postman.com/downloads/",
+                    f"Official Postman {v} API client release for Windows 11.",
+                    badge=badge,
+                    age_days=age_days,
+                    score=96 if age_days <= 2 else 88,
+                )
+    except Exception as e:
+        print(f"Error checking Postman: {e}")
+
+    # 12. MongoDB Community Server
+    try:
+        r = requests.get("https://github.com/mongodb/mongo/tags", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"/releases/tag/r(\d+\.\d+\.\d+)\b", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"mongodb_{v.replace('.', '_')}",
+                    f"MongoDB {v}",
+                    v,
+                    f"MongoDB Community Server {v} Released for Windows 11",
+                    "https://www.mongodb.com/try/download/community",
+                    f"https://github.com/mongodb/mongo/releases/tag/r{v}",
+                    f"Official MongoDB Community Server {v} release for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking MongoDB: {e}")
+
+    # 13. WAMP Server
+    try:
+        r = requests.get("https://wampserver.aviatechno.net/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"wampserver(\d+\.\d+\.\d+)_x64\.exe", r.text, re.I)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"wamp_{v.replace('.', '_')}",
+                    f"WAMP Server {v}",
+                    v,
+                    f"WampServer {v} Released for Windows 11",
+                    "https://wampserver.aviatechno.net/",
+                    "https://wampserver.aviatechno.net/",
+                    f"Official WampServer {v} 64-bit (Apache + MySQL + PHP) for Windows 11.",
+                )
+    except Exception as e:
+        print(f"Error checking WAMP Server: {e}")
+
+    return items
+
 def scrape_all_tech():
     """
     Master function combining Python, Go, PostgreSQL, MySQL, popular desktop apps,
-    official non-GitHub tools (Eclipse, Flutter, Tomcat, Blender, PuTTY, Wireshark),
-    GitHub releases (34+ tools), trending AI / security bugs, and Live Google Search Error Queries.
+    official non-GitHub tools, high-demand version-wise dev tools,
+    GitHub releases (35+ tools), trending AI / security bugs, and Live Google Search Error Queries.
     """
     from scrapers.error_hunter import hunt_google_search_errors
     
@@ -683,7 +964,8 @@ def scrape_all_tech():
     mysql_items = check_mysql_official()
     desktop_apps = check_windows_popular_apps()
     official_tools = check_official_non_github_tools()
+    dev_tools = check_high_demand_dev_tools()
     releases = check_github_releases()
     news = check_trending_tech_news()
     google_errors = hunt_google_search_errors()
-    return nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + official_tools + releases + news + google_errors
+    return nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + official_tools + dev_tools + releases + news + google_errors
