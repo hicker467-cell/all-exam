@@ -17,20 +17,17 @@ GITHUB_CORE_REPOS = [
     {"name": "Bun (Fast JS Runtime)", "repo": "oven-sh/bun", "official_download": "https://bun.sh/"},
     {"name": "Deno", "repo": "denoland/deno", "official_download": "https://deno.land/"},
     {"name": "Rust", "repo": "rust-lang/rust", "official_download": "https://www.rust-lang.org/tools/install"},
-    {"name": "Flutter SDK", "repo": "flutter/flutter", "official_download": "https://docs.flutter.dev/get-started/install/windows"},
     {"name": "PHP", "repo": "php/php-src", "official_download": "https://windows.php.net/download/"},
     {"name": "Ruby for Windows", "repo": "oneclick/rubyinstaller2", "official_download": "https://rubyinstaller.org/downloads/"},
 
     # Top Databases & Servers
     {"name": "Redis for Windows", "repo": "tporadowski/redis", "official_download": "https://github.com/tporadowski/redis/releases"},
-    {"name": "Apache Tomcat", "repo": "apache/tomcat", "official_download": "https://tomcat.apache.org/"},
     {"name": "DBeaver Universal DB Tool", "repo": "dbeaver/dbeaver", "official_download": "https://dbeaver.io/download/"},
 
     # Top IDEs, Compilers & Dev Tools
     {"name": "VS Code", "repo": "microsoft/vscode", "official_download": "https://code.visualstudio.com/Download"},
     {"name": "Git for Windows", "repo": "git-for-windows/git", "official_download": "https://git-scm.com/download/win"},
     {"name": "Apache NetBeans", "repo": "apache/netbeans", "official_download": "https://netbeans.apache.org/front/main/download/"},
-    {"name": "Eclipse IDE", "repo": "eclipse-platform/eclipse.platform", "official_download": "https://www.eclipse.org/downloads/"},
     {"name": "MinGW-w64 (GCC Compiler)", "repo": "niXman/mingw-builds-binaries", "official_download": "https://winlibs.com/"},
     {"name": "Bruno (API Client)", "repo": "usebruno/bruno", "official_download": "https://www.usebruno.com/downloads"},
 
@@ -53,15 +50,12 @@ GITHUB_CORE_REPOS = [
     {"name": "Rufus (Bootable USB Tool)", "repo": "pbatard/rufus", "official_download": "https://rufus.ie/en/"},
     {"name": "Microsoft PowerToys", "repo": "microsoft/PowerToys", "official_download": "https://github.com/microsoft/PowerToys/releases"},
     {"name": "Audacity (Audio Editor)", "repo": "audacity/audacity", "official_download": "https://www.audacityteam.org/download/"},
-    {"name": "Blender 3D", "repo": "blender/blender", "official_download": "https://www.blender.org/download/"},
     {"name": "HandBrake Video Converter", "repo": "HandBrake/HandBrake", "official_download": "https://handbrake.fr/downloads.php"},
     {"name": "ShareX Screen Capture", "repo": "ShareX/ShareX", "official_download": "https://getsharex.com/"},
     {"name": "Scrcpy (Android Screen Mirror)", "repo": "Genymobile/scrcpy", "official_download": "https://github.com/Genymobile/scrcpy/releases"},
     {"name": "Ventoy (Multiboot USB)", "repo": "ventoy/Ventoy", "official_download": "https://www.ventoy.net/en/download.html"},
     {"name": "RustDesk (Remote Desktop)", "repo": "rustdesk/rustdesk", "official_download": "https://rustdesk.com/"},
     {"name": "qBittorrent", "repo": "qbittorrent/qBittorrent", "official_download": "https://www.qbittorrent.org/download.php"},
-    {"name": "PuTTY SSH Client", "repo": "SimonTatham/putty", "official_download": "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html"},
-    {"name": "Wireshark", "repo": "wireshark/wireshark", "official_download": "https://www.wireshark.org/download.html"},
     {"name": "Godot Game Engine", "repo": "godotengine/godot", "official_download": "https://godotengine.org/download/windows/"}
 ]
 
@@ -478,53 +472,207 @@ def check_windows_popular_apps():
     try:
         r = requests.get("https://www.rarlab.com/download.htm", headers=BROWSER_HEADERS, timeout=6)
         if r.status_code == 200:
-            m = re.search(r"WinRAR\s*(\d+\.\d+)", r.text, re.I)
-            v = m.group(1) if m else "7.10"
-            items.append({
-                "tool_id": f"winrar_{v.replace('.', '_')}",
-                "tool_name": f"WinRAR {v}",
-                "version_tag": v,
-                "title": f"WinRAR {v} Released for Windows 11 (64-bit)",
-                "link": "https://www.rarlab.com/download.htm",
-                "release_notes_url": "https://www.rarlab.com/",
-                "content_snippet": f"Official WinRAR {v} 64-bit final version for Windows 11.",
-                "update_type": "Software Version Release",
-                "release_badge": "🟢 LATEST OFFICIAL",
-                "age_days": 0
-            })
+            m_exe = re.search(r"winrar-x64-(\d)(\d{2})\.exe", r.text, re.I)
+            m_txt = re.search(r"WinRAR\s*(\d+\.\d+)", r.text, re.I)
+            v = f"{m_exe.group(1)}.{m_exe.group(2)}" if m_exe else (m_txt.group(1) if m_txt else None)
+            if v:
+                items.append({
+                    "tool_id": f"winrar_{v.replace('.', '_')}",
+                    "tool_name": f"WinRAR {v}",
+                    "version_tag": v,
+                    "title": f"WinRAR {v} Released for Windows 11 (64-bit)",
+                    "link": "https://www.rarlab.com/download.htm",
+                    "release_notes_url": "https://www.rarlab.com/",
+                    "content_snippet": f"Official WinRAR {v} 64-bit final version for Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "age_days": 0
+                })
     except Exception as e:
         print(f"Error checking WinRAR: {e}")
 
     # 5. XAMPP
     try:
-        r = requests.get("https://sourceforge.net/projects/xampp/rss?path=/XAMPP%20Windows", headers=BROWSER_HEADERS, timeout=6)
+        r = requests.get("https://www.apachefriends.org/download.html", headers=BROWSER_HEADERS, timeout=6)
         if r.status_code == 200:
-            root = ET.fromstring(r.content)
-            item = root.find(".//item")
-            title = item.find("title").text if item is not None else ""
-            m = re.search(r"/(\d+\.\d+\.\d+)/", title)
-            v = m.group(1) if m else "8.5.13"
-            items.append({
-                "tool_id": f"xampp_{v.replace('.', '_')}",
-                "tool_name": f"XAMPP {v}",
-                "version_tag": v,
-                "title": f"XAMPP {v} Released (Apache + MySQL + PHP for Windows)",
-                "link": "https://www.apachefriends.org/download.html",
-                "release_notes_url": "https://www.apachefriends.org/",
-                "content_snippet": f"Official XAMPP {v} installer package for Windows 11.",
-                "update_type": "Software Version Release",
-                "release_badge": "🟢 LATEST OFFICIAL",
-                "age_days": 0
-            })
+            vers = re.findall(r"xampp-windows-x64-(\d+\.\d+\.\d+)", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                items.append({
+                    "tool_id": f"xampp_{v.replace('.', '_')}",
+                    "tool_name": f"XAMPP {v}",
+                    "version_tag": v,
+                    "title": f"XAMPP {v} Released (Apache + MySQL + PHP for Windows)",
+                    "link": "https://www.apachefriends.org/download.html",
+                    "release_notes_url": "https://www.apachefriends.org/",
+                    "content_snippet": f"Official XAMPP {v} installer package for Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "age_days": 0
+                })
     except Exception as e:
         print(f"Error checking XAMPP: {e}")
 
     return items
 
+def check_official_non_github_tools():
+    """
+    Checks official release endpoints for tools that do not publish standard GitHub Releases:
+    Eclipse IDE, Flutter SDK, Apache Tomcat, Blender 3D, PuTTY, and Wireshark.
+    """
+    items = []
+
+    # 1. Eclipse IDE (Official Packages page: e.g., "Eclipse IDE 2026-09 R Packages" -> "2026-12 R")
+    try:
+        r = requests.get("https://www.eclipse.org/downloads/packages/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            m = re.search(r"Eclipse IDE\s+(\d{4}-\d{2}\s+R)", r.text)
+            if m:
+                v = m.group(1).strip()
+                slug = re.sub(r"[^a-z0-9]+", "_", v.lower()).strip("_")
+                items.append({
+                    "tool_id": f"eclipse_{slug}",
+                    "tool_name": f"Eclipse IDE {v}",
+                    "version_tag": v,
+                    "title": f"Eclipse IDE {v} Released for Windows 11",
+                    "link": "https://www.eclipse.org/downloads/packages/",
+                    "release_notes_url": "https://www.eclipse.org/downloads/packages/",
+                    "content_snippet": f"Official Eclipse IDE {v} release for Java, C/C++, and Web developers on Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "priority_score": 96,
+                    "age_days": 0
+                })
+    except Exception as e:
+        print(f"Error checking Eclipse IDE official: {e}")
+
+    # 2. Flutter SDK (Official Google Storage JSON)
+    try:
+        r = requests.get("https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            data = r.json()
+            stable_hash = data.get("current_release", {}).get("stable")
+            rel = next((x for x in data.get("releases", []) if x.get("hash") == stable_hash), None)
+            if rel:
+                v = rel.get("version", "").lstrip("v")
+                pub_str = rel.get("release_date", "")
+                age_days = 0
+                badge = "🟢 LATEST OFFICIAL"
+                is_fresh = True
+                if pub_str:
+                    dt = datetime.fromisoformat(pub_str.replace("Z", "+00:00"))
+                    is_fresh, badge, age_days = format_freshness_badge(dt)
+                if is_fresh or age_days <= 30:
+                    items.append({
+                        "tool_id": f"flutter_{v.replace('.', '_')}",
+                        "tool_name": f"Flutter SDK {v}",
+                        "version_tag": v,
+                        "title": f"Flutter {v} Stable Released for Windows 11",
+                        "link": "https://docs.flutter.dev/get-started/install/windows",
+                        "release_notes_url": "https://docs.flutter.dev/release/release-notes",
+                        "content_snippet": f"Official Flutter {v} stable SDK release for Windows 11.",
+                        "update_type": "Software Version Release",
+                        "release_badge": badge,
+                        "age_days": age_days
+                    })
+    except Exception as e:
+        print(f"Error checking Flutter official: {e}")
+
+    # 3. Apache Tomcat
+    try:
+        r = requests.get("https://tomcat.apache.org/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"Tomcat\s+(1[01]\.\d+\.\d+)", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                items.append({
+                    "tool_id": f"tomcat_{v.replace('.', '_')}",
+                    "tool_name": f"Apache Tomcat {v}",
+                    "version_tag": v,
+                    "title": f"Apache Tomcat {v} Released for Windows 11",
+                    "link": "https://tomcat.apache.org/",
+                    "release_notes_url": "https://tomcat.apache.org/",
+                    "content_snippet": f"Official Apache Tomcat {v} Java Servlet server release.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "age_days": 0
+                })
+    except Exception as e:
+        print(f"Error checking Apache Tomcat official: {e}")
+
+    # 4. Blender 3D
+    try:
+        r = requests.get("https://download.blender.org/release/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"Blender(\d+\.\d+)/", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                items.append({
+                    "tool_id": f"blender_{v.replace('.', '_')}",
+                    "tool_name": f"Blender {v}",
+                    "version_tag": v,
+                    "title": f"Blender {v} Released for Windows 11",
+                    "link": "https://www.blender.org/download/",
+                    "release_notes_url": f"https://download.blender.org/release/Blender{v}/",
+                    "content_snippet": f"Official Blender {v} 3D creation suite release for Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "age_days": 0
+                })
+    except Exception as e:
+        print(f"Error checking Blender official: {e}")
+
+    # 5. PuTTY SSH Client
+    try:
+        r = requests.get("https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            m = re.search(r"latest release\s*\((\d+\.\d+)\)", r.text, re.I)
+            if m:
+                v = m.group(1)
+                items.append({
+                    "tool_id": f"putty_{v.replace('.', '_')}",
+                    "tool_name": f"PuTTY {v}",
+                    "version_tag": v,
+                    "title": f"PuTTY {v} Released for Windows 11",
+                    "link": "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html",
+                    "release_notes_url": "https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html",
+                    "content_snippet": f"Official PuTTY {v} SSH and Telnet client for Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "age_days": 0
+                })
+    except Exception as e:
+        print(f"Error checking PuTTY official: {e}")
+
+    # 6. Wireshark
+    try:
+        r = requests.get("https://www.wireshark.org/update/0/Wireshark/0.0.0/Windows/x86-64/en-US/stable.xml", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r'version="(\d+\.\d+\.\d+)"', r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                items.append({
+                    "tool_id": f"wireshark_{v.replace('.', '_')}",
+                    "tool_name": f"Wireshark {v}",
+                    "version_tag": v,
+                    "title": f"Wireshark {v} Released for Windows 11",
+                    "link": "https://www.wireshark.org/download.html",
+                    "release_notes_url": f"https://www.wireshark.org/docs/relnotes/wireshark-{v}.html",
+                    "content_snippet": f"Official Wireshark {v} network protocol analyzer for Windows 11.",
+                    "update_type": "Software Version Release",
+                    "release_badge": "🟢 LATEST OFFICIAL",
+                    "age_days": 0
+                })
+    except Exception as e:
+        print(f"Error checking Wireshark official: {e}")
+
+    return items
+
 def scrape_all_tech():
     """
-    Master function combining Python, Go, PostgreSQL, MySQL, popular desktop apps (TypingMaster, VirtualBox, 7-Zip, WinRAR, XAMPP),
-    GitHub releases (40+ tools), trending AI / security bugs, and Live Google Search Error Queries.
+    Master function combining Python, Go, PostgreSQL, MySQL, popular desktop apps,
+    official non-GitHub tools (Eclipse, Flutter, Tomcat, Blender, PuTTY, Wireshark),
+    GitHub releases (34+ tools), trending AI / security bugs, and Live Google Search Error Queries.
     """
     from scrapers.error_hunter import hunt_google_search_errors
     
@@ -534,7 +682,8 @@ def scrape_all_tech():
     postgres_items = check_postgresql_official()
     mysql_items = check_mysql_official()
     desktop_apps = check_windows_popular_apps()
+    official_tools = check_official_non_github_tools()
     releases = check_github_releases()
     news = check_trending_tech_news()
     google_errors = hunt_google_search_errors()
-    return nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + releases + news + google_errors
+    return nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + official_tools + releases + news + google_errors
