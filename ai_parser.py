@@ -47,8 +47,13 @@ IRRELEVANT TOPICS TO REJECT:
 - Any notice from past years (2023, 2024, or 2024-25) or whose deadlines have already passed prior to {today_str}.
 
 ALERT TYPE CLASSIFICATION:
-- "ADVANCE_NOTICE": If the notice announces that an admit card, result, or form WILL BE released on an upcoming date (e.g., "Hall tickets to be released on Nov 19", "कल जारी होगा", "पंजीकरण 1 दिसंबर से", "to be announced on...").
-- "LIVE_UPDATE": If the form, admit card, or result is already live/released right now and students can act immediately.
+- "ADVANCE_NOTICE": ONLY if the notice explicitly says an admit card, result, or form WILL BE released on a future date (e.g., "कल जारी होगा", "1 दिसंबर से शुरू", "will be released on..."). If an Exam City Slip, Admit Card, Notice, or List is ALREADY released/allotted, it is "LIVE_UPDATE".
+- "LIVE_UPDATE": If the notice, city slip, admit card, form, or result is already live/released right now.
+
+STRICT ZERO-GUESSING RULE:
+- NEVER invent or guess facts, dates, or status (do NOT say "आवेदन खुल गया है", "कब आएगा?", or "हमारे कोचिंग से संपर्क करें" unless explicitly stated in the text).
+- If Content/Snippet has concrete details (dates, instructions, or clear facts beyond the title), set "has_full_details": true and write 1-2 short, factual bullet points in "summary_hindi" strictly from the given text.
+- If Content/Snippet is empty, scanned, or only repeats the title without extra details, set "has_full_details": false and leave "summary_hindi": "".
 
 Analyze this notice from source '{source_name}':
 Title: {raw_title}
@@ -59,6 +64,7 @@ Return STRICT JSON ONLY:
   "is_target_exam": true or false,
   "is_active_future_event": true or false,
   "alert_type": "ADVANCE_NOTICE" or "LIVE_UPDATE",
+  "has_full_details": true or false,
   "rejection_reason": "Explanation if false, else empty",
   "academic_year": "{current_year}-{current_year + 1}",
   "dates": {{
@@ -67,13 +73,15 @@ Return STRICT JSON ONLY:
     "admit_card_date": "YYYY-MM-DD or empty",
     "exam_date": "YYYY-MM-DD or empty"
   }},
-  "summary_hindi": "2-3 short, clear sentences in Hindi for students and parents",
+  "summary_hindi": "1-2 short factual bullet points in Hindi ONLY if has_full_details is true, else empty string",
   "youtube_metadata": {{
-    "title": "Viral YouTube Video Title in Hindi+English (e.g., Exam Name Form 2026 Kab Aayega? By Sagar Sir)",
-    "tags": ["exam notice", "sagar coaching centre"]
+    "title": "",
+    "tags": ["exam notice"]
   }}
 }}
 """
+
+    has_body_text = len((text_snippet or "").strip()) > len((raw_title or "").strip()) + 40
 
     try:
         resp = client.chat.completions.create(
@@ -82,19 +90,24 @@ Return STRICT JSON ONLY:
             response_format={"type": "json_object"},
             temperature=0.1
         )
-        return json.loads(resp.choices[0].message.content)
+        result = json.loads(resp.choices[0].message.content)
+        if not has_body_text:
+            result["has_full_details"] = False
+            result["summary_hindi"] = ""
+        return result
     except Exception as e:
         print(f"AI Analysis Error: {e}")
         return {
             "is_target_exam": True,
             "is_active_future_event": True,
             "alert_type": "LIVE_UPDATE",
+            "has_full_details": False,
             "rejection_reason": "",
             "academic_year": f"{current_year}-{current_year + 1}",
             "dates": {},
-            "summary_hindi": raw_title,
+            "summary_hindi": "",
             "youtube_metadata": {
-                "title": f"{raw_title} | Sagar Coaching Centre",
-                "tags": ["exam notice", "sagar coaching"]
+                "title": "",
+                "tags": ["exam notice"]
             }
         }

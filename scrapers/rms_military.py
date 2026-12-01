@@ -15,26 +15,33 @@ def scrape_rms_military() -> list:
     """
     notices = []
     
-    # 1. NTA RMS Dedicated Portal (Primary Official Authority)
+    # 1. NTA RMS Dedicated Portal (Public Notices & News sections only, skipping static top menus)
     url_nta = "https://exams.nta.nic.in/rmscet/"
     html_nta = fetch_html(url_nta, timeout=15)
     if html_nta:
         soup = BeautifulSoup(html_nta, "html.parser")
-        for a in soup.find_all("a", href=True):
+        notice_section = soup.find(id="whats-new") or soup.find(id="forms") or soup
+        for a in notice_section.find_all("a", href=True):
             text = a.get_text().strip()
             href = a["href"].strip()
             t_lower = text.lower()
             h_lower = href.lower()
-            
-            # Skip old archived academic years
+
+            if href.startswith("#") or href.startswith("javascript:"):
+                continue
+
+            # Skip old archived academic years and static application/correction menu links
             if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
                 continue
-                
+            if "inviting online application" in t_lower or "correction in particulars" in t_lower:
+                continue
+
             keywords = [
-                "admit card", "city intimation", "examination city", "rms cet", 
-                "rashtriya military school", "public notice", "examination to be held"
+                "admit card", "city intimation", "examination city", "rms cet",
+                "rashtriya military school", "public notice", "examination to be held",
+                "answer key", "result", "score card"
             ]
-            
+
             if any(k in t_lower for k in keywords):
                 if len(text) > 15:
                     full_url = href if href.startswith("http") else "https://exams.nta.nic.in" + (href if href.startswith("/") else "/" + href)

@@ -175,9 +175,10 @@ def process_notice(item: dict):
         "link": link,
         "dedup_hash": final_hash,
         "alert_type": ai_data.get("alert_type", "LIVE_UPDATE"),
+        "has_full_details": ai_data.get("has_full_details", False),
         "academic_year": ai_data.get("academic_year", "2026-2027"),
         "dates": dates,
-        "summary_hindi": ai_data.get("summary_hindi", title),
+        "summary_hindi": ai_data.get("summary_hindi", ""),
         "youtube_metadata": ai_data.get("youtube_metadata", {}),
         "screenshot_path": screenshot_path
     }
