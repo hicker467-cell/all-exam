@@ -949,14 +949,48 @@ def check_high_demand_dev_tools():
 
     return items
 
+def check_upcoming_release_calendar():
+    """
+    Checks known official release calendars (Eclipse SimRel, Python PEP 790, OpenJDK)
+    and fires a Day-0 / 1-day-before alert so major version-wise drops are never missed.
+    """
+    items = []
+    today = datetime.now(timezone.utc).date()
+    scheduled_releases = [
+        ("python_3_15_3_cal", "Python 3.15.3", "3.15.3", "2026-12-08", "https://www.python.org/downloads/", "Official PEP 790 scheduled Python 3.15.3 bugfix release."),
+        ("eclipse_2026_12_cal", "Eclipse IDE 2026-12", "2026-12", "2026-12-09", "https://www.eclipse.org/downloads/", "Official Eclipse SimRel 2026-12 (4.42) Simultaneous Release."),
+        ("java_jdk_28_cal", "Java JDK 28", "28", "2027-03-09", "https://jdk.java.net/", "Official OpenJDK / Oracle JDK 28 General Availability release."),
+        ("eclipse_2027_03_cal", "Eclipse IDE 2027-03", "2027-03", "2027-03-10", "https://www.eclipse.org/downloads/", "Official Eclipse SimRel 2027-03 Simultaneous Release."),
+    ]
+    for tid, name, ver, date_str, dl_url, desc in scheduled_releases:
+        rel_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+        days_left = (rel_date - today).days
+        if days_left in (0, 1):
+            badge = "🚨 DAY-0 RELEASE TODAY!" if days_left == 0 else "⏰ RELEASING TOMORROW (PREPARE!)"
+            items.append({
+                "tool_id": f"{tid}_d{days_left}",
+                "tool_name": name,
+                "version_tag": ver,
+                "title": f"{name} ({badge}) - {date_str}",
+                "link": dl_url,
+                "release_notes_url": dl_url,
+                "content_snippet": desc,
+                "update_type": "Software Version Release",
+                "release_badge": badge,
+                "priority_score": 99,
+                "age_days": 0,
+            })
+    return items
+
 def scrape_all_tech():
     """
-    Master function combining Python, Go, PostgreSQL, MySQL, popular desktop apps,
-    official non-GitHub tools, high-demand version-wise dev tools,
+    Master function combining scheduled Day-0 calendar alerts, Python, Go, PostgreSQL, MySQL,
+    popular desktop apps, official non-GitHub tools, high-demand version-wise dev tools,
     GitHub releases (35+ tools), trending AI / security bugs, and Live Google Search Error Queries.
     """
     from scrapers.error_hunter import hunt_google_search_errors
     
+    calendar_items = check_upcoming_release_calendar()
     python_items = check_python_official()
     nodejs_items = check_nodejs_official()
     golang_items = check_golang_official()
@@ -968,4 +1002,4 @@ def scrape_all_tech():
     releases = check_github_releases()
     news = check_trending_tech_news()
     google_errors = hunt_google_search_errors()
-    return nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + official_tools + dev_tools + releases + news + google_errors
+    return calendar_items + nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + official_tools + dev_tools + releases + news + google_errors
