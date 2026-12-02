@@ -71,3 +71,76 @@ def send_tech_telegram_alert(tech_data: dict) -> bool:
     except Exception as e:
         print(f"Failed to send Telegram tech alert: {e}")
         return False
+
+
+def send_tech_telegram_digest(tech_items: list) -> bool:
+    """
+    Sends ONE single combined Telegram digest message containing all new
+    notifications from a single radar run (no spam of multiple messages).
+    """
+    if not tech_items:
+        return False
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        print("Telegram bot credentials missing in config.")
+        return False
+
+    import html
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    header = (
+        f"💻 <b>[CODING WITH SUDHIR] TECH RADAR DIGEST ({len(tech_items)} Updates)</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+    )
+
+    blocks = []
+    for idx, item in enumerate(tech_items, 1):
+        tool_name = html.escape(str(item.get("tool_name", "Tech Update")))
+        badge = html.escape(str(item.get("release_badge", "🟢 FRESH")))
+        cat = html.escape(str(item.get("category", "Release")))
+        yt_title = html.escape(str(item.get("youtube_title", "")))
+        dur = html.escape(str(item.get("target_duration", "2-3 min")))
+        link = item.get("link", "")
+        tip = html.escape(str(item.get("hindi_tip_for_sudhir", "")))
+
+        block = (
+            f"<b>{idx}. {tool_name}</b> ({badge})\n"
+            f"🏷️ <i>{cat}</i> | ⏱️ {dur}\n"
+            f"🎬 <code>{yt_title}</code>\n"
+        )
+        if tip:
+            block += f"💡 {tip}\n"
+        if link:
+            block += f"🔗 <a href=\"{html.escape(link, quote=True)}\">Official Link</a>\n"
+        block += "\n"
+        blocks.append(block)
+
+    # Telegram limit is 4096 chars; split safely only if needed
+    chunks = []
+    current = header
+    for b in blocks:
+        if len(current) + len(b) > 3800:
+            chunks.append(current)
+            current = "💻 <b>[CODING WITH SUDHIR] DIGEST (Cont.)</b>\n━━━━━━━━━━━━━━━━━━━━━━━\n\n" + b
+        else:
+            current += b
+    if current:
+        chunks.append(current)
+
+    all_ok = True
+    for chunk in chunks:
+        payload = {
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": chunk,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        try:
+            resp = requests.post(url, json=payload, timeout=12)
+            if resp.status_code == 200:
+                print(f"✅ Telegram digest delivered ({len(tech_items)} items in 1 frame)")
+            else:
+                print(f"⚠️ Telegram digest API error {resp.status_code}: {resp.text}")
+                all_ok = False
+        except Exception as e:
+            print(f"Failed to send Telegram tech digest: {e}")
+            all_ok = False
+    return all_ok

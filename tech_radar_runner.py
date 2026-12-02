@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from database import generate_tech_dedup_hash, is_tech_duplicate, save_tech_notification, is_video_already_on_channel
 from ai_tech_parser import analyze_tech_update
-from tech_notifier import send_tech_telegram_alert
+from tech_notifier import send_tech_telegram_alert, send_tech_telegram_digest
 from scrapers.tech_radar import scrape_all_tech
 from content_extractor import extract_content_from_link
 
@@ -99,9 +99,8 @@ def process_tech_item(item: dict, dry_run: bool = False):
     )
 
     if should_notify:
-        print(f"🚀 [DISPATCHING TELEGRAM ALERT] Important Version Release / Critical Bug detected!", flush=True)
-        send_tech_telegram_alert(payload)
-        return True
+        print(f"📌 [QUEUED FOR DIGEST] Important Version Release / Critical Bug queued for single-frame digest!", flush=True)
+        return payload
     else:
         print(f"🤫 [QUIET MODE] Generic item saved to DB only. Telegram notification NOT sent.", flush=True)
         return True
@@ -144,26 +143,34 @@ def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
     
     urgent_sent = 0
     saved_to_db = 0
+    digest_items = []
     
     for item in items:
         # Don't overwhelm Groq API or scan loop, process up to 10 items per run
-        if saved_to_db >= 10 or urgent_sent >= max_alerts:
+        if saved_to_db >= 10:
             break
         try:
             status = process_tech_item(item, dry_run=dry_run)
-            if status is True:
+            if isinstance(status, dict):
                 saved_to_db += 1
-                # If urgent alert was sent, track it
+                digest_items.append(status)
                 title_lower = item.get("title", "").lower()
                 cat_lower = item.get("update_type", "").lower()
                 if "critical bug" in cat_lower or "security" in cat_lower or "cve-" in title_lower:
                     urgent_sent += 1
                 time.sleep(1)
+            elif status is True:
+                saved_to_db += 1
+                time.sleep(1)
         except Exception as e:
             print(f"Error processing {item.get('title')}: {e}", flush=True)
+
+    if digest_items and not dry_run:
+        print(f"\n📨 [SENDING SINGLE-FRAME DIGEST] Combining {len(digest_items)} notifications into 1 message...", flush=True)
+        send_tech_telegram_digest(digest_items)
             
     print("\n" + "=" * 65, flush=True)
-    print(f"🎉 Radar Scan Complete! Saved {saved_to_db} items to DB. Sent {urgent_sent} urgent alerts.", flush=True)
+    print(f"🎉 Radar Scan Complete! Saved {saved_to_db} items to DB. Sent {len(digest_items)} alerts in 1 digest ({urgent_sent} urgent).", flush=True)
     print("=" * 65, flush=True)
 
 if __name__ == "__main__":
