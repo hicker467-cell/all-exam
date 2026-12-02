@@ -2,11 +2,11 @@ import os
 import sys
 import time
 import re
-from datetime import datetime
-from database import generate_dedup_hash, is_duplicate, save_notification
+from datetime import datetime, timezone, timedelta
+from database import generate_dedup_hash, is_duplicate, save_notification, get_db
 from ai_parser import analyze_notice
 from screenshot import capture_screenshot
-from notifier import send_telegram_alert
+from notifier import send_telegram_alert, send_date_reminder
 from content_extractor import extract_content_from_link
 
 # Import all active exam scrapers
@@ -195,6 +195,40 @@ def process_notice(item: dict):
     send_telegram_alert(doc, screenshot_path)
     return True
 
+def check_due_date_reminders() -> int:
+    """
+    Checks MongoDB notifications for any upcoming date (form_start_date,
+    form_last_date, admit_card_date, exam_date) that matches today's IST date.
+    Sends a one-time confirmation reminder on that exact day.
+    """
+    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    today_ist = ist_now.strftime("%Y-%m-%d")
+
+    date_labels = {
+        "form_start_date": "आज से ऑनलाइन आवेदन (Form) शुरू हो गया है!",
+        "form_last_date": "आज आवेदन करने की अंतिम तिथि (Last Date) है!",
+        "admit_card_date": "आज एडमिट कार्ड जारी होने की तारीख है!",
+        "exam_date": "आज परीक्षा (Exam) की तारीख है!",
+    }
+
+    db = get_db()
+    sent_count = 0
+    for date_key, label in date_labels.items():
+        query = {f"dates.{date_key}": today_ist}
+        for doc in db.notifications.find(query):
+            reminder_tag = f"{date_key}:{today_ist}"
+            if reminder_tag in doc.get("reminders_sent", []):
+                continue
+            print(f"🔔 [REMINDER] Sending {date_key} reminder for: {doc.get('title', '')[:60]}")
+            if send_date_reminder(doc, label, today_ist):
+                db.notifications.update_one(
+                    {"_id": doc["_id"]},
+                    {"$addToSet": {"reminders_sent": reminder_tag}}
+                )
+                sent_count += 1
+    return sent_count
+
+
 def run_all_scrapers():
     print("=" * 70)
     print("🌟 Sagar Coaching Centre - Full 100+ Exam Notification Engine")
@@ -223,13 +257,20 @@ def run_all_scrapers():
         try:
             items = scraper_fn()
             print(f"Found {len(items)} items from {name}")
-            for item in items[:2]: # top 2 active notices per portal
+            for item in items[:6]: # check up to 6 items so multi-portal scrapers don't drop portals
                 processed = process_notice(item)
                 if processed:
                     total_processed += 1
                 time.sleep(1) # polite gap
         except Exception as e:
             print(f"Error running scraper {name}: {e}")
+
+    print("\n🔔 Checking today's IST due-date confirmation reminders...")
+    try:
+        reminders_sent = check_due_date_reminders()
+        print(f"🔔 Date Reminders Sent: {reminders_sent}")
+    except Exception as e:
+        print(f"Error checking date reminders: {e}")
             
     print("\n" + "=" * 70)
     print(f"🎉 Exam Run Complete! New Verified Active Notices Broadcasted: {total_processed}")

@@ -84,3 +84,40 @@ def send_telegram_alert(notice_data: dict, screenshot_path: str = None) -> bool:
     except Exception as e:
         print(f"Error sending text alert: {e}")
         return False
+
+
+def send_date_reminder(notice_data: dict, event_label: str, date_str: str) -> bool:
+    """
+    Sends a clean same-day confirmation reminder for a previously alerted upcoming date
+    (e.g., form_start_date, form_last_date, admit_card_date, exam_date).
+    """
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return False
+
+    title = notice_data.get("title", "")
+    source_name = notice_data.get("source_name", "")
+    direct_link = notice_data.get("link", "")
+
+    text = (
+        f"🔔 <b>आज का कन्फर्मेशन रिमाइंडर ({date_str})</b>\n\n"
+        f"📌 <b>{title}</b>\n"
+        f"🏛️ <b>स्रोत:</b> {source_name}\n\n"
+        f"✅ <b>{event_label}</b>"
+    )
+
+    buttons = []
+    if direct_link:
+        buttons.append([{"text": "📄 ऑफिशियल नोटिस / लिंक खोलें", "url": direct_link}])
+    reply_markup = json.dumps({"inline_keyboard": buttons}) if buttons else None
+
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    try:
+        r = requests.post(
+            url,
+            data={"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML", "reply_markup": reply_markup},
+            timeout=15
+        )
+        return r.json().get("ok", False)
+    except Exception as e:
+        print(f"Error sending date reminder: {e}")
+        return False
