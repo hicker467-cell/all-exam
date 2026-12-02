@@ -947,6 +947,66 @@ def check_high_demand_dev_tools():
     except Exception as e:
         print(f"Error checking WAMP Server: {e}")
 
+    # 14. Anaconda Distribution (AI/ML & Data Science)
+    try:
+        r = requests.get("https://repo.anaconda.com/archive/", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"Anaconda3-(\d{4}\.\d{2}-\d+)-Windows-x86_64\.exe", r.text)
+            if vers:
+                v = sorted(set(vers))[-1]
+                add_item(
+                    f"anaconda_{v.replace('.', '_').replace('-', '_')}",
+                    f"Anaconda {v}",
+                    v,
+                    f"Anaconda Distribution {v} (Python + Jupyter + Conda) Released for Windows 11",
+                    "https://www.anaconda.com/download",
+                    "https://repo.anaconda.com/archive/",
+                    f"Official Anaconda Distribution {v} Windows 64-bit installer for AI/ML and Data Science.",
+                    score=95,
+                )
+    except Exception as e:
+        print(f"Error checking Anaconda: {e}")
+
+    # 15. LM Studio (Local AI / Offline LLM GUI)
+    try:
+        r = requests.get("https://lmstudio.ai/download", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            vers = re.findall(r"\b(0\.\d+\.\d+)\b", r.text)
+            if vers:
+                v = sorted(set(vers), key=lambda s: [int(p) for p in s.split(".")])[-1]
+                add_item(
+                    f"lmstudio_{v.replace('.', '_')}",
+                    f"LM Studio {v}",
+                    v,
+                    f"LM Studio {v} Released for Windows 11 (Run Local AI Offline)",
+                    "https://lmstudio.ai/",
+                    "https://lmstudio.ai/download",
+                    f"Official LM Studio {v} release for running local LLMs offline on Windows 11.",
+                    score=94,
+                )
+    except Exception as e:
+        print(f"Error checking LM Studio: {e}")
+
+    # 16. JupyterLab Desktop (AI/ML Notebook IDE)
+    try:
+        r = requests.get("https://api.github.com/repos/jupyterlab/jupyterlab-desktop/releases/latest", headers=BROWSER_HEADERS, timeout=8)
+        if r.status_code == 200:
+            data = r.json()
+            v = data.get("tag_name", "").lstrip("v")
+            if v:
+                add_item(
+                    f"jupyterlab_{v.replace('.', '_')}",
+                    f"JupyterLab Desktop {v}",
+                    v,
+                    f"JupyterLab Desktop {v} Released for Windows 11",
+                    "https://github.com/jupyterlab/jupyterlab-desktop/releases",
+                    data.get("html_url", "https://github.com/jupyterlab/jupyterlab-desktop/releases"),
+                    f"Official JupyterLab Desktop {v} IDE release for Python, AI, and Data Science.",
+                    score=93,
+                )
+    except Exception as e:
+        print(f"Error checking JupyterLab Desktop: {e}")
+
     return items
 
 def check_upcoming_release_calendar():
