@@ -12,52 +12,34 @@ from config import BROWSER_HEADERS, GITHUB_TOKEN
 MAX_FRESHNESS_DAYS = 7
 
 GITHUB_CORE_REPOS = [
-    # Top Runtimes & Languages
+    # Trending Local AI, Agents & Automation (Highest Demand, Lower Competition)
+    {"name": "Ollama (Local AI)", "repo": "ollama/ollama", "official_download": "https://ollama.com/download"},
+    {"name": "Open WebUI (Local ChatGPT UI)", "repo": "open-webui/open-webui", "official_download": "https://github.com/open-webui/open-webui/releases"},
+    {"name": "n8n (Self-Hosted AI Automation)", "repo": "n8n-io/n8n", "official_download": "https://n8n.io/"},
+    {"name": "Dify (AI Agent & RAG Builder)", "repo": "langgenius/dify", "official_download": "https://dify.ai/"},
+    {"name": "Flowise (Visual AI Agent Builder)", "repo": "FlowiseAI/Flowise", "official_download": "https://flowiseai.com/"},
+    {"name": "Cline (AI Coding Agent in VS Code)", "repo": "cline/cline", "official_download": "https://github.com/cline/cline/releases"},
+    {"name": "Continue (Free AI in VS Code)", "repo": "continuedev/continue", "official_download": "https://continue.dev/"},
+    {"name": "MCP Official Servers", "repo": "modelcontextprotocol/servers", "official_download": "https://github.com/modelcontextprotocol/servers"},
+    {"name": "Claude Code CLI", "repo": "anthropics/claude-code", "official_download": "https://github.com/anthropics/claude-code"},
+    {"name": "Jan AI (Offline Local ChatGPT)", "repo": "janhq/jan", "official_download": "https://jan.ai/"},
+    {"name": "ComfyUI (Local Image/Video AI)", "repo": "comfyanonymous/ComfyUI", "official_download": "https://github.com/comfyanonymous/ComfyUI"},
+    {"name": "Unsloth (Local AI Fine-Tuning)", "repo": "unslothai/unsloth", "official_download": "https://github.com/unslothai/unsloth"},
+
+    # Modern High-Growth Dev Tooling & Runtimes
+    {"name": "uv (Fast Python Manager)", "repo": "astral-sh/uv", "official_download": "https://docs.astral.sh/uv/getting-started/installation/"},
     {"name": "Node.js", "repo": "nodejs/node", "official_download": "https://nodejs.org/en/download"},
     {"name": "Bun (Fast JS Runtime)", "repo": "oven-sh/bun", "official_download": "https://bun.sh/"},
     {"name": "Deno", "repo": "denoland/deno", "official_download": "https://deno.land/"},
     {"name": "Rust", "repo": "rust-lang/rust", "official_download": "https://www.rust-lang.org/tools/install"},
-    {"name": "PHP", "repo": "php/php-src", "official_download": "https://windows.php.net/download/"},
-    {"name": "Ruby for Windows", "repo": "oneclick/rubyinstaller2", "official_download": "https://rubyinstaller.org/downloads/"},
-
-    # Top Databases & Servers
-    {"name": "Redis for Windows", "repo": "tporadowski/redis", "official_download": "https://github.com/tporadowski/redis/releases"},
-    {"name": "DBeaver Universal DB Tool", "repo": "dbeaver/dbeaver", "official_download": "https://dbeaver.io/download/"},
-
-    # Top IDEs, Compilers & Dev Tools
     {"name": "VS Code", "repo": "microsoft/vscode", "official_download": "https://code.visualstudio.com/Download"},
     {"name": "Git for Windows", "repo": "git-for-windows/git", "official_download": "https://git-scm.com/download/win"},
-    {"name": "Apache NetBeans", "repo": "apache/netbeans", "official_download": "https://netbeans.apache.org/front/main/download/"},
-    {"name": "Dev-C++", "repo": "Embarcadero/Dev-Cpp", "official_download": "https://github.com/Embarcadero/Dev-Cpp/releases"},
-    {"name": "MinGW-w64 (GCC Compiler)", "repo": "niXman/mingw-builds-binaries", "official_download": "https://winlibs.com/"},
     {"name": "Bruno (API Client)", "repo": "usebruno/bruno", "official_download": "https://www.usebruno.com/downloads"},
 
-    # Trending Local AI & Agent Tools (Huge YouTube Search)
-    {"name": "Ollama (Local AI)", "repo": "ollama/ollama", "official_download": "https://ollama.com/download"},
-    {"name": "ComfyUI (Local Image/Video AI)", "repo": "comfyanonymous/ComfyUI", "official_download": "https://github.com/comfyanonymous/ComfyUI"},
-    {"name": "Stable Diffusion WebUI", "repo": "AUTOMATIC1111/stable-diffusion-webui", "official_download": "https://github.com/AUTOMATIC1111/stable-diffusion-webui"},
-    {"name": "Jan AI (Offline Local ChatGPT)", "repo": "janhq/jan", "official_download": "https://jan.ai/"},
-    {"name": "Continue (Free AI in VS Code)", "repo": "continuedev/continue", "official_download": "https://continue.dev/"},
-    {"name": "Unsloth (Local AI Fine-Tuning)", "repo": "unslothai/unsloth", "official_download": "https://github.com/unslothai/unsloth"},
-    {"name": "Claude Code CLI", "repo": "anthropics/claude-code", "official_download": "https://github.com/anthropics/claude-code"},
-
-    # Java JDKs
+    # Core Databases & Java LTS
+    {"name": "DBeaver Universal DB Tool", "repo": "dbeaver/dbeaver", "official_download": "https://dbeaver.io/download/"},
+    {"name": "Redis for Windows", "repo": "tporadowski/redis", "official_download": "https://github.com/tporadowski/redis/releases"},
     {"name": "Adoptium OpenJDK 21 (Java)", "repo": "adoptium/temurin21-binaries", "official_download": "https://adoptium.net/temurin/releases/"},
-    {"name": "Adoptium OpenJDK 17 (Java)", "repo": "adoptium/temurin17-binaries", "official_download": "https://adoptium.net/temurin/releases/"},
-
-    # High-Traffic Windows Desktop Apps & Utilities (Massive YouTube Search)
-    {"name": "Notepad++", "repo": "notepad-plus-plus/notepad-plus-plus", "official_download": "https://notepad-plus-plus.org/downloads/"},
-    {"name": "OBS Studio", "repo": "obsproject/obs-studio", "official_download": "https://obsproject.com/download"},
-    {"name": "Rufus (Bootable USB Tool)", "repo": "pbatard/rufus", "official_download": "https://rufus.ie/en/"},
-    {"name": "Microsoft PowerToys", "repo": "microsoft/PowerToys", "official_download": "https://github.com/microsoft/PowerToys/releases"},
-    {"name": "Audacity (Audio Editor)", "repo": "audacity/audacity", "official_download": "https://www.audacityteam.org/download/"},
-    {"name": "HandBrake Video Converter", "repo": "HandBrake/HandBrake", "official_download": "https://handbrake.fr/downloads.php"},
-    {"name": "ShareX Screen Capture", "repo": "ShareX/ShareX", "official_download": "https://getsharex.com/"},
-    {"name": "Scrcpy (Android Screen Mirror)", "repo": "Genymobile/scrcpy", "official_download": "https://github.com/Genymobile/scrcpy/releases"},
-    {"name": "Ventoy (Multiboot USB)", "repo": "ventoy/Ventoy", "official_download": "https://www.ventoy.net/en/download.html"},
-    {"name": "RustDesk (Remote Desktop)", "repo": "rustdesk/rustdesk", "official_download": "https://rustdesk.com/"},
-    {"name": "qBittorrent", "repo": "qbittorrent/qBittorrent", "official_download": "https://www.qbittorrent.org/download.php"},
-    {"name": "Godot Game Engine", "repo": "godotengine/godot", "official_download": "https://godotengine.org/download/windows/"}
 ]
 
 def format_freshness_badge(dt_utc: datetime) -> tuple[bool, str, int]:
@@ -1056,10 +1038,9 @@ def scrape_all_tech():
     golang_items = check_golang_official()
     postgres_items = check_postgresql_official()
     mysql_items = check_mysql_official()
-    desktop_apps = check_windows_popular_apps()
     official_tools = check_official_non_github_tools()
     dev_tools = check_high_demand_dev_tools()
     releases = check_github_releases()
     news = check_trending_tech_news()
     google_errors = hunt_google_search_errors()
-    return calendar_items + nodejs_items + python_items + golang_items + postgres_items + mysql_items + desktop_apps + official_tools + dev_tools + releases + news + google_errors
+    return calendar_items + nodejs_items + python_items + golang_items + postgres_items + mysql_items + official_tools + dev_tools + releases + news + google_errors
