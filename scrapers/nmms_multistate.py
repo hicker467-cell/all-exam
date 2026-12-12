@@ -87,18 +87,6 @@ STATE_PORTALS = [
         "source_name": "NMMS ओडिशा (SCERT Odisha)",
         "url": "https://nmms.odisha.gov.in",
         "keywords": ["nmms", "nmmss", "admit card", "result", "merit", "notification"]
-    },
-    {
-        "exam_id": "ts_nmms",
-        "source_name": "NMMS तेलंगाना (BSE Telangana)",
-        "url": "https://www.bse.telangana.gov.in",
-        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "result"]
-    },
-    {
-        "exam_id": "pb_nmms",
-        "source_name": "NMMS पंजाब (SCERT / ePunjab)",
-        "url": "https://www.epunjabschool.gov.in",
-        "keywords": ["nmms", "nmmss", "national means", "admit", "result"]
     }
 ]
 

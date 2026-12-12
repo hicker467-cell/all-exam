@@ -28,7 +28,7 @@ Today's Date: {today_str}
 Current Academic Sessions: {current_year}-{current_year + 1} and {current_year + 1}-{current_year + 2}.
 
 TARGET AUDIENCE:
-Class 1 to 12 students across India (Hindi belt states: Bihar, UP, MP, Rajasthan, Jharkhand, Chhattisgarh, Haryana, Delhi; plus ALL major NMMS states: Maharashtra, West Bengal, Tamil Nadu, Karnataka, Gujarat, Andhra Pradesh, Kerala, Odisha, Telangana, Punjab).
+Class 1 to 12 students across India (Hindi belt states: Bihar, UP, MP, Rajasthan, Jharkhand, Chhattisgarh, Haryana, Delhi; plus high-volume NMMS states: Maharashtra, West Bengal, Tamil Nadu, Karnataka, Gujarat, Andhra Pradesh, Kerala, Odisha).
 TARGET EXAMS:
 1. NMMS Scholarship (Class 8 - All major Indian states)
 2. Navodaya Vidyalaya (JNVST Class 6 & 9)
