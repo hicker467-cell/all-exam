@@ -35,7 +35,7 @@ TARGET EXAMS:
 3. Sainik School (AISSEE Class 6 & 9), Rashtriya Military School (RMS CET Class 6 & 9) & RIMC Dehradun
 4. Sir CV Raman Science Talent & Ramanujan Maths Talent Search (Class 6-12)
 5. Atal Awasiya Vidyalaya (Class 6 & 9), VidyaGyan School & EMRS
-6. Simultala Awasiya Vidyalaya (SAV), Netarhat Vidyalaya, CHS BHU, Dakshana & KGBV
+6. Simultala Awasiya Vidyalaya (SAV), Netarhat Vidyalaya, CHS BHU, Dakshana, KGBV & Bihar OBC/EBC Kanya Awasiya Vidyalaya
 7. State Boards: BSEB Matric & Inter (10th/12th), UPMSP (10th/12th)
 8. Polytechnic (DCECE / JEECUP) & ITICAT (Class 10 level)
 9. State Scholarships: Medhasoft (Bihar Class 1-12, Kanya Utthan ₹25,000, Balak/Balika ₹10,000)

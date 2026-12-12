@@ -21,6 +21,7 @@ TARGET_KEYWORDS = [
     "rms cet", "राष्ट्रीय मिलिट्री स्कूल", "rashtriya military school", "मिलिट्री स्कूल", "rms प्रवेश परीक्षा",
     "rimc", "देहरादून मिलिट्री", "नेतरहाट", "netarhat", "chs bhu", "सेंट्रल हिंदू स्कूल",
     "dakshana", "दक्षिणा", "एकलव्य", "emrs", "kgbv", "कस्तूरबा गांधी", "इंदिरा गांधी बालिका",
+    "कन्या आवासीय", "kanya awasiya", "bcebconline", "bcebcw",
     # Polytechnic & ITI
     "पॉलिटेक्निक", "polytechnic", "jeecup", "dcece", "iticat", "iti admission",
     # State Schemes

@@ -21,6 +21,7 @@ from scrapers.bceceb_bihar import scrape_bceceb_bihar
 from scrapers.medhasoft import scrape_medhasoft
 from scrapers.up_exams import scrape_up_exams
 from scrapers.rms_military import scrape_rms_military
+from scrapers.kanya_awasiya import scrape_kanya_awasiya
 from scrapers.newspapers import scrape_newspapers
 
 # Tech & AI radar for Coding with Sudhir
@@ -47,11 +48,11 @@ def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
     exam_id = item.get("exam_id", "")
     is_newspaper = (exam_id == "hindi_newspaper_alert")
     
-    # 1. Clean title check against generic menu/nav buttons
-    clean_t = re.sub(r'[^a-zA-Z0-9\s]', '', t_lower).strip()
+    # 1. Clean title check against generic menu/nav buttons (Unicode-safe so Hindi words are counted!)
+    clean_t = re.sub(r'[^\w\s]', '', t_lower, flags=re.UNICODE).strip()
     if clean_t in GENERIC_NAV_TITLES:
         return False, f"Generic website navigation link ({title[:50]})"
-        
+
     words = [w for w in re.split(r'\s+', clean_t) if w]
     if len(words) <= 2 and not any(k in t_lower for k in ["2026", "2027", "2028"]):
         return False, f"Non-descriptive short navigation text ({title[:50]})"
@@ -248,6 +249,7 @@ def run_all_scrapers():
         ("मेधासॉफ्ट छात्रवृत्ति (शिक्षा विभाग)", scrape_medhasoft),
         ("UP Board, JEECUP व विद्याज्ञान (UP)", scrape_up_exams),
         ("राष्ट्रीय मिलिट्री स्कूल (RMS CET)", scrape_rms_military),
+        ("कन्या आवासीय विद्यालय बिहार (BCEBC)", scrape_kanya_awasiya),
         ("ई-पेपर शिक्षा समाचार (हिन्दुस्तान व प्रभात खबर)", scrape_newspapers)
     ]
     
