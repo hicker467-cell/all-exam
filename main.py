@@ -57,8 +57,8 @@ def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
     if len(words) <= 2 and not any(k in t_lower for k in ["2026", "2027", "2028"]):
         return False, f"Non-descriptive short navigation text ({title[:50]})"
         
-    # 2. Regex check for old archive years (2020-2024, 2024-25, 2023-24)
-    if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
+    # 2. Regex check for old archive years (2020-2025, 2025-26, 2024-25, 2023-24)
+    if re.search(r'\b(202[0-5]|2025[-_ ]?26|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
         return False, f"Old academic year in title ({title[:50]})"
         
     # 3. Check Blacklisted Irrelevant topics (UPSC, adult jobs, police, clickbait)

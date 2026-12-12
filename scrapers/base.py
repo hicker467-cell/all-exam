@@ -18,6 +18,8 @@ def fetch_html(url: str, timeout: int = 15) -> str:
             allow_redirects=True
         )
         if resp.status_code == 200:
+            if not resp.encoding or resp.encoding.lower() == "iso-8859-1":
+                resp.encoding = resp.apparent_encoding or "utf-8"
             return resp.text
         print(f"HTTP {resp.status_code} on {url}")
         return ""

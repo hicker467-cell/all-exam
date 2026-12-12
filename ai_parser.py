@@ -44,7 +44,7 @@ TARGET EXAMS:
 IRRELEVANT TOPICS TO REJECT:
 - Adult jobs (UPSC, BPSC Civil, SSC CGL/CHSL, Police Constable, Daroga, Bank PO, Railway Group D, AIBE, NEET PG, UGC NET)
 - General articles, interview schedules, motivational stories, unrelated lifestyle news.
-- Any notice from past years (2023, 2024, or 2024-25) or whose deadlines have already passed prior to {today_str}.
+- Any notice from past years (2020–2025, 2024-25, 2025-26) or any old/stale notice from earlier months of {current_year} whose deadlines, exam, or event have already passed prior to {today_str} MUST set "is_active_future_event": false.
 
 ALERT TYPE CLASSIFICATION:
 - "ADVANCE_NOTICE": ONLY if the notice explicitly says an admit card, result, or form WILL BE released on a future date (e.g., "कल जारी होगा", "1 दिसंबर से शुरू", "will be released on..."). If an Exam City Slip, Admit Card, Notice, or List is ALREADY released/allotted, it is "LIVE_UPDATE".
