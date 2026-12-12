@@ -69,6 +69,7 @@ def scrape_newspapers() -> list:
     html_hindustan = fetch_html("https://www.livehindustan.com/career/", timeout=15)
     if html_hindustan:
         soup = BeautifulSoup(html_hindustan, "html.parser")
+        lh_count = 0
         for a in soup.find_all("a", href=True):
             title = a.get_text().strip()
             href = a["href"].strip()
@@ -82,7 +83,8 @@ def scrape_newspapers() -> list:
                         "link": full_url,
                         "snippet": title
                     })
-                    if len(notices) >= 2:
+                    lh_count += 1
+                    if lh_count >= 5:
                         break
                         
     # 2. Prabhat Khabar Education
@@ -104,7 +106,7 @@ def scrape_newspapers() -> list:
                         "snippet": title
                     })
                     count += 1
-                    if count >= 2:
+                    if count >= 5:
                         break
 
     # 3. Times of India (TOI Education RSS)
@@ -129,7 +131,7 @@ def scrape_newspapers() -> list:
                                 "snippet": title
                             })
                             count += 1
-                            if count >= 2:
+                            if count >= 5:
                                 break
         except Exception as e:
             print(f"Error parsing TOI RSS: {e}")
@@ -156,7 +158,7 @@ def scrape_newspapers() -> list:
                                 "snippet": title
                             })
                             count += 1
-                            if count >= 2:
+                            if count >= 5:
                                 break
         except Exception as e:
             print(f"Error parsing Indian Express RSS: {e}")
