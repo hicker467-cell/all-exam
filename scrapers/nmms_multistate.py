@@ -24,8 +24,8 @@ STATE_PORTALS = [
     {
         "exam_id": "jh_nmms_akanksha",
         "source_name": "NMMS व आकांक्षा-40 (JAC झारखंड)",
-        "url": "https://jac.jharkhand.gov.in",
-        "keywords": ["nmms exam", "nmmss", "akanksha 40", "आकांक्षा-40", "आकांक्षा 40", "राष्ट्रीय साधन सह मेधा"]
+        "url": "https://jac.jharkhand.gov.in/jac/notice.html",
+        "keywords": ["nmms", "nmmss", "akanksha", "आकांक्षा", "मेधा", "merit scholarship"]
     },
     {
         "exam_id": "cg_nmms",
