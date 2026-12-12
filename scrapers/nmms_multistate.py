@@ -7,19 +7,19 @@ STATE_PORTALS = [
         "exam_id": "up_nmms",
         "source_name": "NMMS उत्तर प्रदेश (ENTDATA)",
         "url": "https://entdata.co.in",
-        "keywords": ["राष्ट्रीय आय एवं योग्यता", "nmms exam", "nmmss", "कक्षा 8 छात्रवृत्ति"]
+        "keywords": ["राष्ट्रीय आय एवं योग्यता", "nmms", "nmmss", "कक्षा 8 छात्रवृत्ति"]
     },
     {
         "exam_id": "mp_nmms",
         "source_name": "NMMS मध्य प्रदेश (RSK MP)",
         "url": "https://www.rskmp.in",
-        "keywords": ["राष्ट्रीय मीन्स कम मेरिट", "nmms 202", "nmms परीक्षा"]
+        "keywords": ["राष्ट्रीय मीन्स कम मेरिट", "nmms", "nmmss"]
     },
     {
         "exam_id": "rj_nmms",
         "source_name": "NMMS राजस्थान (शाला दर्पण)",
         "url": "https://rajshaladarpan.rajasthan.gov.in",
-        "keywords": ["nmms परीक्षा", "nmmss", "राष्ट्रीय साधन सह मेधा"]
+        "keywords": ["nmms", "nmmss", "राष्ट्रीय साधन सह मेधा"]
     },
     {
         "exam_id": "jh_nmms_akanksha",
@@ -30,101 +30,110 @@ STATE_PORTALS = [
     {
         "exam_id": "cg_nmms",
         "source_name": "NMMS छत्तीसगढ़ (SCERT)",
-        "url": "https://scert.cg.gov.in",
-        "keywords": ["nmms परीक्षा", "nmmss", "राष्ट्रीय साधन सह मेधा छात्रवृत्ति"]
+        "url": "https://scert.cg.gov.in/pdf/exams/exams.htm",
+        "keywords": ["nmms", "nmmse", "nmmss", "राष्ट्रीय साधन"]
     },
-    # --- Added 11 Major 50k+ Applicant States ---
     {
         "exam_id": "hr_nmms",
         "source_name": "NMMS हरियाणा (SCERT)",
         "url": "https://scertharyana.gov.in",
-        "keywords": ["nmms", "nmmss", "national means", "admit card", "result"]
+        "keywords": ["nmms", "nmmss", "national means"]
     },
     {
         "exam_id": "mh_nmms",
         "source_name": "NMMS महाराष्ट्र (MSCE पुणे)",
         "url": "https://www.mscepune.in",
-        "keywords": ["nmms", "nmmss", "शिष्यवृत्ती", "national means"]
+        "keywords": ["nmms", "nmmss", "mscenmms", "national means", "आर्थिक दुर्बल"]
     },
     {
         "exam_id": "wb_nmms",
         "source_name": "NMMS पश्चिम बंगाल (WBSED)",
         "url": "https://scholarships.wbsed.gov.in",
-        "keywords": ["nmms", "nmmss", "means-cum-merit", "merit list", "admit"]
+        "keywords": ["nmms", "nmmss", "nmmse", "means-cum-merit"]
     },
     {
         "exam_id": "tn_nmms",
         "source_name": "NMMS तमिलनाडु (DGE TN)",
-        "url": "https://www.dge.tn.gov.in",
-        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "result"]
+        "url": "https://dge.tn.gov.in/notification.html",
+        "keywords": ["nmms", "nmmss", "national means"]
     },
     {
         "exam_id": "ka_nmms",
         "source_name": "NMMS कर्नाटक (KSEAB)",
         "url": "https://kseab.karnataka.gov.in",
-        "keywords": ["nmms", "nmmss", "national means", "admit", "result"]
+        "keywords": ["nmms", "nmmss", "ntsenmms", "national means"]
     },
     {
         "exam_id": "gj_nmms",
         "source_name": "NMMS गुजरात (SEB)",
         "url": "https://www.sebexam.org",
-        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "merit"]
+        "keywords": ["nmms", "nmmss", "national means"]
     },
     {
         "exam_id": "ap_nmms",
         "source_name": "NMMS आंध्र प्रदेश (BSE AP)",
         "url": "https://www.bse.ap.gov.in",
-        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "result"]
+        "keywords": ["nmms", "nmmss", "national means"]
     },
     {
         "exam_id": "kl_nmms",
         "source_name": "NMMS केरल (Pareeksha Bhavan)",
-        "url": "https://nmmse.kerala.gov.in",
-        "keywords": ["nmms", "nmmse", "nmmss", "hall ticket", "result", "notification"]
+        "url": "https://nmmse.kerala.gov.in/index.php/notifications",
+        "keywords": ["nmms", "nmmse", "nmmss"]
     },
     {
         "exam_id": "od_nmms",
         "source_name": "NMMS ओडिशा (SCERT Odisha)",
         "url": "https://nmms.odisha.gov.in",
-        "keywords": ["nmms", "nmmss", "admit card", "result", "merit", "notification"]
+        "keywords": ["nmms", "nmmss", "national means"]
     }
 ]
 
 GENERIC_NAV_WORDS = [
     "scholarship portal", "portal", "home", "login", "contact", "about us",
-    "dashboard", "registration portal", "student login", "school login"
+    "dashboard", "registration portal", "student login", "school login",
+    "nodal officer", "school headmaster", "notifications", "how to apply"
 ]
 
 def scrape_nmms_multistate() -> list:
     """
-    Scrapes NMMS scholarships across UP, MP, Rajasthan, Jharkhand and CG.
-    Strictly filters out old archive years (2024-25, 2023-24, etc.) and generic menu buttons.
+    Scrapes NMMS scholarships across 14 major states (plus Bihar in nmms_bihar.py = 15 states total).
+    Strictly filters out old archive years (2020-2024, 2024-25, 2023-24) and generic menu/login buttons.
     """
     notices = []
-    
+
     for portal in STATE_PORTALS:
         html = fetch_html(portal["url"], timeout=12)
         if not html:
             continue
-            
+
         soup = BeautifulSoup(html, "html.parser")
         for a in soup.find_all("a", href=True):
-            text = a.get_text().strip()
+            text = " ".join(a.get_text().split())
             href = a["href"].strip()
             text_lower = text.lower()
             href_lower = href.lower()
-            
-            # Skip generic navbar / menu items
-            if any(text_lower == g for g in GENERIC_NAV_WORDS):
+
+            if href.startswith("#") or href_lower.startswith("javascript"):
                 continue
-                
-            # Skip old years
+
+            # Skip generic navbar / login items
+            if any(text_lower == g for g in GENERIC_NAV_WORDS) or "login" in href_lower:
+                continue
+
+            # Skip old years in title or href
             if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', text_lower):
                 continue
-                
+            if re.search(r'(202[0-4][-_ ]?2[1-5]|nmms202[0-4]|nmmse[-_ ]?202[0-4])', href_lower):
+                continue
+
             if any(k in text_lower or k in href_lower for k in portal["keywords"]):
-                if len(text) > 12: # Avoid tiny button text
-                    full_url = href if href.startswith("http") else portal["url"].rstrip("/") + "/" + href.lstrip("/")
+                if len(text) > 12:
+                    if href.startswith("http"):
+                        full_url = href
+                    else:
+                        base = portal["url"].rsplit("/", 1)[0] if portal["url"].endswith((".html", ".htm", ".aspx")) else portal["url"].rstrip("/")
+                        full_url = base + "/" + href.lstrip("/")
                     notices.append({
                         "exam_id": portal["exam_id"],
                         "source_name": portal["source_name"],
@@ -133,5 +142,5 @@ def scrape_nmms_multistate() -> list:
                         "snippet": text
                     })
                     break # Take top active notice per state portal
-                    
+
     return notices
