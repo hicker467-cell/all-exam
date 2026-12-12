@@ -28,9 +28,9 @@ Today's Date: {today_str}
 Current Academic Sessions: {current_year}-{current_year + 1} and {current_year + 1}-{current_year + 2}.
 
 TARGET AUDIENCE:
-Class 1 to 12 students in Hindi belt (Bihar, UP, MP, Rajasthan, Jharkhand, etc.).
+Class 1 to 12 students across India (Hindi belt states: Bihar, UP, MP, Rajasthan, Jharkhand, Chhattisgarh, Haryana, Delhi; plus ALL major NMMS states: Maharashtra, West Bengal, Tamil Nadu, Karnataka, Gujarat, Andhra Pradesh, Kerala, Odisha, Telangana, Punjab).
 TARGET EXAMS:
-1. NMMS Scholarship (Class 8)
+1. NMMS Scholarship (Class 8 - All major Indian states)
 2. Navodaya Vidyalaya (JNVST Class 6 & 9)
 3. Sainik School (AISSEE Class 6 & 9), Rashtriya Military School (RMS CET Class 6 & 9) & RIMC Dehradun
 4. Sir CV Raman Science Talent & Ramanujan Maths Talent Search (Class 6-12)
@@ -52,6 +52,7 @@ ALERT TYPE CLASSIFICATION:
 
 STRICT ZERO-GUESSING RULE:
 - NEVER invent or guess facts, dates, or status (do NOT say "आवेदन खुल गया है", "कब आएगा?", or "हमारे कोचिंग से संपर्क करें" unless explicitly stated in the text).
+- If the notice is in English or a regional language (Marathi, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia, Punjabi), read/translate its factual meaning into clear Hindi in "summary_hindi".
 - If Content/Snippet has concrete details (dates, instructions, or clear facts beyond the title), set "has_full_details": true and write 1-2 short, factual bullet points in "summary_hindi" strictly from the given text.
 - If Content/Snippet is empty, scanned, or only repeats the title without extra details, set "has_full_details": false and leave "summary_hindi": "".
 

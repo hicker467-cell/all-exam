@@ -32,6 +32,73 @@ STATE_PORTALS = [
         "source_name": "NMMS छत्तीसगढ़ (SCERT)",
         "url": "https://scert.cg.gov.in",
         "keywords": ["nmms परीक्षा", "nmmss", "राष्ट्रीय साधन सह मेधा छात्रवृत्ति"]
+    },
+    # --- Added 11 Major 50k+ Applicant States ---
+    {
+        "exam_id": "hr_nmms",
+        "source_name": "NMMS हरियाणा (SCERT)",
+        "url": "https://scertharyana.gov.in",
+        "keywords": ["nmms", "nmmss", "national means", "admit card", "result"]
+    },
+    {
+        "exam_id": "mh_nmms",
+        "source_name": "NMMS महाराष्ट्र (MSCE पुणे)",
+        "url": "https://www.mscepune.in",
+        "keywords": ["nmms", "nmmss", "शिष्यवृत्ती", "national means"]
+    },
+    {
+        "exam_id": "wb_nmms",
+        "source_name": "NMMS पश्चिम बंगाल (WBSED)",
+        "url": "https://scholarships.wbsed.gov.in",
+        "keywords": ["nmms", "nmmss", "means-cum-merit", "merit list", "admit"]
+    },
+    {
+        "exam_id": "tn_nmms",
+        "source_name": "NMMS तमिलनाडु (DGE TN)",
+        "url": "https://www.dge.tn.gov.in",
+        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "result"]
+    },
+    {
+        "exam_id": "ka_nmms",
+        "source_name": "NMMS कर्नाटक (KSEAB)",
+        "url": "https://kseab.karnataka.gov.in",
+        "keywords": ["nmms", "nmmss", "national means", "admit", "result"]
+    },
+    {
+        "exam_id": "gj_nmms",
+        "source_name": "NMMS गुजरात (SEB)",
+        "url": "https://www.sebexam.org",
+        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "merit"]
+    },
+    {
+        "exam_id": "ap_nmms",
+        "source_name": "NMMS आंध्र प्रदेश (BSE AP)",
+        "url": "https://www.bse.ap.gov.in",
+        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "result"]
+    },
+    {
+        "exam_id": "kl_nmms",
+        "source_name": "NMMS केरल (Pareeksha Bhavan)",
+        "url": "https://nmmse.kerala.gov.in",
+        "keywords": ["nmms", "nmmse", "nmmss", "hall ticket", "result", "notification"]
+    },
+    {
+        "exam_id": "od_nmms",
+        "source_name": "NMMS ओडिशा (SCERT Odisha)",
+        "url": "https://nmms.odisha.gov.in",
+        "keywords": ["nmms", "nmmss", "admit card", "result", "merit", "notification"]
+    },
+    {
+        "exam_id": "ts_nmms",
+        "source_name": "NMMS तेलंगाना (BSE Telangana)",
+        "url": "https://www.bse.telangana.gov.in",
+        "keywords": ["nmms", "nmmss", "national means", "hall ticket", "result"]
+    },
+    {
+        "exam_id": "pb_nmms",
+        "source_name": "NMMS पंजाब (SCERT / ePunjab)",
+        "url": "https://www.epunjabschool.gov.in",
+        "keywords": ["nmms", "nmmss", "national means", "admit", "result"]
     }
 ]
 

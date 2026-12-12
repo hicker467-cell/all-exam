@@ -243,7 +243,7 @@ def run_all_scrapers():
         ("नवोदय विद्यालय प्रवेश (JNVST)", scrape_navodaya),
         ("अटल आवासीय विद्यालय (AVS / UPBOCW)", scrape_atal_awasiya),
         ("सैनिक स्कूल व PM यशस्वी (NTA)", scrape_nta_exams),
-        ("NMMS मल्टी-स्टेट (UP/MP/RJ/JH/CG)", scrape_nmms_multistate),
+        ("NMMS मल्टी-स्टेट (16 बड़े राज्य)", scrape_nmms_multistate),
         ("बिहार बोर्ड 10th/12th व सिमुलतला (BSEB)", scrape_bseb_bihar),
         ("बिहार पॉलिटेक्निक व ITI (BCECEB)", scrape_bceceb_bihar),
         ("मेधासॉफ्ट छात्रवृत्ति (शिक्षा विभाग)", scrape_medhasoft),
@@ -259,7 +259,7 @@ def run_all_scrapers():
         try:
             items = scraper_fn()
             print(f"Found {len(items)} items from {name}")
-            for item in items[:6]: # check up to 6 items so multi-portal scrapers don't drop portals
+            for item in items[:20]: # check up to 20 items so multi-state NMMS (16 states) & multi-portal scrapers never drop portals
                 processed = process_notice(item)
                 if processed:
                     total_processed += 1
