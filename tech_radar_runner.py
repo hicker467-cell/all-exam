@@ -1,6 +1,6 @@
+import re
 import time
 import os
-import re
 import sys
 
 # Ensure current directory is on sys.path
@@ -74,33 +74,57 @@ def process_tech_item(item: dict, dry_run: bool = False):
         print("=" * 50 + "\n", flush=True)
         return True
 
-    # 3. Telegram Notification Filter (ONLY very important major updates / critical exploits):
-    # Everything else is saved silently to MongoDB without spamming Telegram.
-    text_blob = f"{title} {version_tag} {content[:600]}".lower()
-    is_critical_exploit = any(
-        kw in text_blob
-        for kw in ["zero-day", "0-day", "actively exploited", "remote code execution", "rce", "critical vulnerability", "emergency patch"]
-    )
-    is_major_semver = bool(re.search(r'\bv?\d+\.0(?:\.0)?\b', f"{version_tag} {title}"))
-    is_minor_patch = bool(re.search(r'\bv?\d+\.(?:[1-9]\d*\.\d+|\d+\.[1-9]\d*)\b', f"{version_tag} {title}")) and not is_major_semver
-    ai_major_urgent = bool(ai_result.get("is_major_urgent", False))
-
-    should_notify = is_critical_exploit or (
-        (is_major_semver or ai_major_urgent) and not is_minor_patch
-    )
-
-    payload["notified_telegram"] = should_notify
-    payload["is_major_urgent"] = should_notify
-
-    # 4. ALWAYS save to MongoDB database (so Antigravity/laptop can query and filter later)
+    # 3. ALWAYS save to MongoDB database (so Antigravity/laptop can query and filter later)
     save_tech_notification(payload)
-    print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB (Telegram={should_notify}).", flush=True)
+    print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB.", flush=True)
+
+    # 4. Telegram Notification Filter (MAJOR / CRITICAL ONLY):
+    # Only notify on Telegram for major releases, breakthrough AI tools, or critical CVEs/Zero-Days.
+    # Routine minor/patch updates are saved to MongoDB silently without spamming Telegram.
+    title_lower = title.lower()
+    cat_lower = payload.get("category", "").lower()
+    ut_lower = update_type.lower()
+    ver_lower = (version_tag or "").lower()
+    combined_text = f"{title_lower} {ver_lower}"
+
+    is_prerelease = any(tag in combined_text for tag in ["beta", "alpha", "rc", "nightly", "canary", "preview", "dev"])
+    # Check for minor/patch version like 1.2.3 or 0.40.19 (patch > 0, or 0.x.y where y > 0)
+    patch_match = re.search(r"\bv?(\d+)\.(\d+)\.(\d+)\b", combined_text)
+    is_patch_release = False
+    is_major_zero_release = False
+    if patch_match:
+        maj, min_v, pat = int(patch_match.group(1)), int(patch_match.group(2)), int(patch_match.group(3))
+        if pat > 0:
+            is_patch_release = True
+        elif min_v == 0 and pat == 0 and maj > 0:
+            is_major_zero_release = True
+    else:
+        # Check X.0 format (e.g., "4.0", "v5.0")
+        if re.search(r"\bv?\d+\.0\b", combined_text):
+            is_major_zero_release = True
+
+    is_critical_security = (
+        "zero-day" in title_lower
+        or "0-day" in title_lower
+        or "rce" in title_lower
+        or "remote code execution" in title_lower
+        or "actively exploited" in title_lower
+        or ("cve-" in title_lower and ("critical" in title_lower or "high" in title_lower or "patch" in title_lower))
+        or ("critical bug" in cat_lower and not is_prerelease)
+    )
+
+    ai_major_flag = bool(ai_result.get("is_major_telegram_alert", False))
+
+    should_notify = (
+        is_critical_security
+        or (not is_prerelease and not is_patch_release and (is_major_zero_release or ai_major_flag))
+    )
 
     if should_notify:
-        print(f"🚨 [QUEUED FOR TELEGRAM] Major Update / Critical Exploit queued for digest!", flush=True)
+        print(f"📌 [QUEUED FOR DIGEST] Major/Critical update queued for Telegram digest!", flush=True)
         return payload
     else:
-        print(f"🤫 [DB ONLY - NO TELEGRAM] Minor/routine update saved to DB quietly.", flush=True)
+        print(f"🤫 [QUIET MODE - DB ONLY] Minor/patch/non-urgent update saved to MongoDB only. Telegram skipped.", flush=True)
         return True
 
 def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):

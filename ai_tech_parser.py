@@ -48,7 +48,7 @@ ACCEPT ONLY (set "is_worthy_for_video": true) IF:
 Respond in strict JSON format:
 {{
   "is_worthy_for_video": true,
-  "is_major_urgent": false,
+  "is_major_telegram_alert": false,
   "tool_name": "Name of the software, AI tool, or Bug/CVE (e.g., Python 3.14, Ollama v0.4, PHP CGI Bug CVE-2024-4577)",
   "category": "Software Version Release" or "Trending AI Tool" or "Critical Bug / Security Patch" or "Developer Utility",
   "why_viral": "1 punchy sentence explaining why coders/students are searching for this right now (panic, curiosity, or need to fix)",
@@ -63,13 +63,13 @@ Respond in strict JSON format:
   "hindi_tip_for_sudhir": "1 short friendly Hindi sentence guiding Sudhir on what to be careful about during recording"
 }}
 
-STRICT RULE FOR "is_major_urgent":
-- Set "is_major_urgent": true ONLY for:
-  1. A MAJOR version launch (e.g., v4.0, v5.0, v27.0.0 — X.0 / X.0.0) or a brand-new viral AI IDE/tool launch.
-  2. An actively exploited Zero-Day or Critical RCE / CVSS >= 8.5 security emergency.
-- Set "is_major_urgent": false for ALL minor/point/patch releases (e.g., 3.15.4, 26.15.0, 0.40.19, 1.149.2), routine bug fixes, or general articles.
+TELEGRAM ALERT RULE ("is_major_telegram_alert"):
+- Set "is_major_telegram_alert": true ONLY if this is a HUGE, must-cover update:
+  1. A Major Version Release (e.g., v4.0, v5.0, Python 3.16.0, Node 28.0.0) or major flagship AI tool launch.
+  2. A Critical Zero-Day / RCE / Actively Exploited Security Bug (CVSS >= 8.5) that developers must patch immediately.
+- Set "is_major_telegram_alert": false for ALL minor/patch updates (e.g. v1.2.3, 0.40.19, bugfix releases, beta/rc/nightly builds, routine feature tweaks). Those will be saved quietly to the database without spamming Telegram.
 
-If the update is purely internal/trivial documentation or not useful for a video, set "is_worthy_for_video": false.
+If the update is purely internal/trivial documentation or not useful for a video, set "is_worthy_for_video": false and "is_major_telegram_alert": false.
 """
 
     try:
@@ -84,7 +84,6 @@ If the update is purely internal/trivial documentation or not useful for a video
         print(f"AI Tech Analysis Error: {e}")
         return {
             "is_worthy_for_video": True,
-            "is_major_urgent": False,
             "tool_name": title,
             "category": "Software Release",
             "why_viral": "New update released for developers.",
