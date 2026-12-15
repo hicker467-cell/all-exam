@@ -275,7 +275,7 @@ def run_all_scrapers():
         try:
             items = scraper_fn()
             print(f"Found {len(items)} items from {name}")
-            for item in items[:20]: # check up to 20 items so multi-state NMMS (16 states) & multi-portal scrapers never drop portals
+            for item in items[:30]: # check up to 30 items so multi-state NMMS & multi-portal scrapers never drop portals
                 processed = process_notice(item)
                 if processed:
                     total_processed += 1

@@ -55,8 +55,8 @@ STATE_PORTALS = [
     {
         "exam_id": "tn_nmms",
         "source_name": "NMMS तमिलनाडु (DGE TN)",
-        "url": "https://dge.tn.gov.in/notification.html",
-        "keywords": ["nmms", "nmmss", "national means"]
+        "url": "https://dge.tn.gov.in",
+        "keywords": ["nmms", "nmmss", "national means", "national means cum merit"]
     },
     {
         "exam_id": "ka_nmms",
@@ -80,6 +80,7 @@ STATE_PORTALS = [
         "exam_id": "kl_nmms",
         "source_name": "NMMS केरल (Pareeksha Bhavan)",
         "url": "https://nmmse.kerala.gov.in/index.php/notifications",
+        "fallback_url": "https://pareekshabhavan.kerala.gov.in",
         "keywords": ["nmms", "nmmse", "nmmss"]
     },
     {
@@ -105,6 +106,8 @@ def scrape_nmms_multistate() -> list:
 
     for portal in STATE_PORTALS:
         html = fetch_html(portal["url"], timeout=12)
+        if not html and portal.get("fallback_url"):
+            html = fetch_html(portal["fallback_url"], timeout=12)
         if not html:
             continue
 

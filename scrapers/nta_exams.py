@@ -22,8 +22,11 @@ def scrape_nta_exams() -> list:
             href = a["href"].strip()
             t_lower = text.lower()
             
-            # Look for active application / public notices
-            if any(k in t_lower for k in ["application form", "inviting online", "public notice", "admit card", "examination date"]):
+            # Look for active application / public notices / admit card / result
+            if any(k in t_lower for k in [
+                "application form", "inviting online", "public notice", "admit card",
+                "examination date", "city intimation", "answer key", "result", "score card"
+            ]):
                 # Skip old years
                 if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
                     continue

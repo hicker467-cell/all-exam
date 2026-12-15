@@ -4,7 +4,7 @@ from scrapers.base import fetch_html
 
 BSEB_URLS = [
     ("https://biharboardonline.com", "बिहार बोर्ड (BSEB पटना)"),
-    ("https://secondary.biharboardonline.com", "बिहार बोर्ड मैट्रिक/सिमुलतला (BSEB)")
+    ("https://exam.biharboardonline.org", "बिहार बोर्ड परीक्षा पोर्टल (BSEB)")
 ]
 
 def scrape_bseb_bihar() -> list:
