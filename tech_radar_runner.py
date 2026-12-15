@@ -1,5 +1,6 @@
 import time
 import os
+import re
 import sys
 
 # Ensure current directory is on sys.path
@@ -73,36 +74,33 @@ def process_tech_item(item: dict, dry_run: bool = False):
         print("=" * 50 + "\n", flush=True)
         return True
 
-    # 3. ALWAYS save to MongoDB database (so Antigravity/laptop can query and filter later)
-    save_tech_notification(payload)
-    print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB.", flush=True)
+    # 3. Telegram Notification Filter (ONLY very important major updates / critical exploits):
+    # Everything else is saved silently to MongoDB without spamming Telegram.
+    text_blob = f"{title} {version_tag} {content[:600]}".lower()
+    is_critical_exploit = any(
+        kw in text_blob
+        for kw in ["zero-day", "0-day", "actively exploited", "remote code execution", "rce", "critical vulnerability", "emergency patch"]
+    )
+    is_major_semver = bool(re.search(r'\bv?\d+\.0(?:\.0)?\b', f"{version_tag} {title}"))
+    is_minor_patch = bool(re.search(r'\bv?\d+\.(?:[1-9]\d*\.\d+|\d+\.[1-9]\d*)\b', f"{version_tag} {title}")) and not is_major_semver
+    ai_major_urgent = bool(ai_result.get("is_major_urgent", False))
 
-    # 4. Telegram Notification Filter:
-    # Send Telegram alert for:
-    # - Software Version Releases (New versions of developer tools/languages/databases so we never get late!)
-    # - Critical Security Bugs / Day-0 CVEs / Exploits
-    title_lower = title.lower()
-    cat_lower = payload.get("category", "").lower()
-    ut_lower = update_type.lower()
-    score = item.get("priority_score", 0)
-
-    should_notify = (
-        "software version release" in ut_lower
-        or "version release" in cat_lower
-        or "release" in ut_lower
-        or "critical bug" in cat_lower
-        or "security patch" in cat_lower
-        or "cve-" in title_lower
-        or "zero-day" in title_lower
-        or "vulnerability" in title_lower
-        or score >= 90
+    should_notify = is_critical_exploit or (
+        (is_major_semver or ai_major_urgent) and not is_minor_patch
     )
 
+    payload["notified_telegram"] = should_notify
+    payload["is_major_urgent"] = should_notify
+
+    # 4. ALWAYS save to MongoDB database (so Antigravity/laptop can query and filter later)
+    save_tech_notification(payload)
+    print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB (Telegram={should_notify}).", flush=True)
+
     if should_notify:
-        print(f"📌 [QUEUED FOR DIGEST] Important Version Release / Critical Bug queued for single-frame digest!", flush=True)
+        print(f"🚨 [QUEUED FOR TELEGRAM] Major Update / Critical Exploit queued for digest!", flush=True)
         return payload
     else:
-        print(f"🤫 [QUIET MODE] Generic item saved to DB only. Telegram notification NOT sent.", flush=True)
+        print(f"🤫 [DB ONLY - NO TELEGRAM] Minor/routine update saved to DB quietly.", flush=True)
         return True
 
 def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
