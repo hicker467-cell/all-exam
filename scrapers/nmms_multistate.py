@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 from scrapers.base import fetch_html
 
@@ -18,8 +19,8 @@ STATE_PORTALS = [
     {
         "exam_id": "rj_nmms",
         "source_name": "NMMS राजस्थान (शाला दर्पण)",
-        "url": "https://rajshaladarpan.rajasthan.gov.in",
-        "keywords": ["nmms", "nmmss", "राष्ट्रीय साधन सह मेधा"]
+        "url": "https://rajshaladarpan.rajasthan.gov.in/SD1/NMMS/circulars.aspx",
+        "keywords": ["nmms", "nmmss", "राष्ट्रीय साधन सह मेधा", "परीक्षा", "admit"]
     },
     {
         "exam_id": "jh_nmms_akanksha",
@@ -129,11 +130,7 @@ def scrape_nmms_multistate() -> list:
 
             if any(k in text_lower or k in href_lower for k in portal["keywords"]):
                 if len(text) > 12:
-                    if href.startswith("http"):
-                        full_url = href
-                    else:
-                        base = portal["url"].rsplit("/", 1)[0] if portal["url"].endswith((".html", ".htm", ".aspx")) else portal["url"].rstrip("/")
-                        full_url = base + "/" + href.lstrip("/")
+                    full_url = urljoin(portal["url"], href)
                     notices.append({
                         "exam_id": portal["exam_id"],
                         "source_name": portal["source_name"],
@@ -142,5 +139,19 @@ def scrape_nmms_multistate() -> list:
                         "snippet": text
                     })
                     break # Take top active notice per state portal
+
+    # Check Rajasthan Shala Darpan NMMS Admit Card page directly
+    rj_admit_url = "https://rajshaladarpan.rajasthan.gov.in/SD1/NMMS/admitcard.aspx"
+    rj_admit_html = fetch_html(rj_admit_url, timeout=12)
+    if rj_admit_html and "Admit Card" in rj_admit_html:
+        date_m = re.search(r"(\d{2}-\d{2}-202[6-9])", rj_admit_html)
+        exam_dt = date_m.group(1) if date_m else "2026"
+        notices.append({
+            "exam_id": "rj_nmms",
+            "source_name": "NMMS राजस्थान (शाला दर्पण)",
+            "title": f"Rajasthan NMMS Admit Card Live (Exam Date: {exam_dt})",
+            "link": rj_admit_url,
+            "snippet": f"Shala Darpan Rajasthan NMMS Admit Card is live on admitcard.aspx for exam date {exam_dt}."
+        })
 
     return notices
