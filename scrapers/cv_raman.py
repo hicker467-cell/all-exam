@@ -18,11 +18,11 @@ KEYWORDS = [
 
 def _resolve_notice_link(href: str, onclick: str) -> tuple[str, str]:
     """
-    Resolves either a direct href or a JS downloadFile('...') call into
+    Resolves either a direct href or a JS downloadFile('...', ...) call into
     (link_url, extra_date_hint).
     """
     combined = f"{href} {onclick}"
-    m = re.search(r"downloadFile\(\s*['\"]([^'\"]+)['\"]\s*\)", combined)
+    m = re.search(r"downloadFile\(\s*['\"]([^'\"]+)['\"]", combined)
     if m:
         file_path = m.group(1).strip()
         # Path format on state.bihar.gov.in/dst: 28/14-Dec-26/EIP/.../file.pdf
@@ -92,28 +92,38 @@ def scrape_cv_raman() -> list:
     html = ""
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(
+                headless=True,
+                args=["--disable-blink-features=AutomationControlled", "--disable-http2"],
+            )
             context = browser.new_context(
                 user_agent=USER_AGENT,
                 viewport={"width": 1280, "height": 800},
                 ignore_https_errors=True,
             )
             page = context.new_page()
-            page.goto(URL, wait_until="domcontentloaded", timeout=45000)
-            page.wait_for_timeout(4000)
+            page.goto(URL, wait_until="domcontentloaded", timeout=25000)
+            page.wait_for_timeout(3000)
 
-            # If generic Bihar portal loaded, select DST department in dropdown
+            # If generic Bihar portal loaded, select DST department (#selectedOrg) & click GO! (#submitMunci)
             try:
                 body_text = page.inner_text("body")
                 if "Latest News" not in body_text:
-                    select = page.locator("select").first
-                    if select.count() > 0:
-                        options = select.locator("option").all_inner_texts()
-                        for opt in options:
-                            if "Science" in opt and "Technology" in opt:
-                                select.select_option(label=opt.strip())
-                                page.wait_for_timeout(4000)
-                                break
+                    clicked = page.evaluate("""() => {
+                        const sel = document.getElementById('selectedOrg');
+                        if (!sel) return false;
+                        for (const opt of sel.options) {
+                            if (opt.text.includes('Science') && opt.text.includes('Technology')) {
+                                sel.value = opt.value;
+                                const btn = document.getElementById('submitMunci')
+                                    || sel.closest('.row')?.querySelector('button, input[type=submit], input[type=button]');
+                                if (btn) { btn.click(); return true; }
+                            }
+                        }
+                        return false;
+                    }""")
+                    if clicked:
+                        page.wait_for_timeout(5000)
             except Exception:
                 pass
 
