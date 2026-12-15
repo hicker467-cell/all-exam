@@ -1,6 +1,7 @@
-import re
 from bs4 import BeautifulSoup
-from scrapers.base import fetch_html
+from scrapers.base import (
+    fetch_html, fetch_rendered_html, is_old_bihar_archive, is_generic_bihar_nav
+)
 
 URL = "https://scert.bihar.gov.in"
 SUB_URL = "https://scert.bihar.gov.in/examination-result/nmmss"
@@ -15,16 +16,11 @@ def _extract_scert_links(html: str, notices: list, seen_links: set) -> None:
         if not text or href.startswith("#") or href.lower().startswith("javascript"):
             continue
 
+        if is_generic_bihar_nav(text) or is_old_bihar_archive(text):
+            continue
+
         text_lower = text.lower()
         href_lower = href.lower()
-
-        # Skip bare nav button "NMMSS" / "NMMS"
-        if text_lower in {"nmms", "nmmss", "nmmss result"}:
-            continue
-
-        # Skip old year archives
-        if re.search(r'\b(202[0-5]|2025[-_ ]?26|2024[-_ ]?25|2023[-_ ]?24)\b', text_lower):
-            continue
 
         if any(k in text_lower or k in href_lower for k in keywords):
             full_url = href if href.startswith("http") else URL + (href if href.startswith("/") else "/" + href)
@@ -51,4 +47,8 @@ def scrape_nmms_bihar() -> list:
         html = fetch_html(page_url, timeout=15)
         if html:
             _extract_scert_links(html, notices, seen_links)
+    if not notices:
+        rendered = fetch_rendered_html(SUB_URL, timeout=20000, wait_ms=2500)
+        if rendered:
+            _extract_scert_links(rendered, notices, seen_links)
     return notices

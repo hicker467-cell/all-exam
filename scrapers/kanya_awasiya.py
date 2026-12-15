@@ -1,6 +1,6 @@
 import re
 from bs4 import BeautifulSoup
-from scrapers.base import fetch_html
+from scrapers.base import fetch_html, is_old_bihar_archive, is_generic_bihar_nav
 
 URL = "https://bcebconline.bihar.gov.in/"
 
@@ -30,9 +30,9 @@ def scrape_kanya_awasiya() -> list:
 
         if href.startswith("#") or h_lower.startswith("javascript"):
             continue
-        if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
+        if is_generic_bihar_nav(text) or is_old_bihar_archive(text):
             continue
-        if re.search(r'202[0-4]\d{4}', h_lower):
+        if re.search(r'202[0-5]\d{4}', h_lower):
             continue
 
         # Focus on SchoolMIS residential school admission links

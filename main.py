@@ -269,12 +269,20 @@ def run_all_scrapers():
         ("ई-पेपर शिक्षा समाचार (हिन्दुस्तान व प्रभात खबर)", scrape_newspapers)
     ]
     
+    bihar_scrapers = {
+        scrape_cv_raman, scrape_nmms_bihar, scrape_bseb_bihar,
+        scrape_bceceb_bihar, scrape_medhasoft, scrape_kanya_awasiya
+    }
+    bihar_health = []
     total_processed = 0
     for name, scraper_fn in scrapers:
         print(f"\n🔎 Checking Source: {name}...")
         try:
             items = scraper_fn()
             print(f"Found {len(items)} items from {name}")
+            if scraper_fn in bihar_scrapers:
+                status = f"OK ({len(items)})" if items else "EMPTY (0)"
+                bihar_health.append(f"{name}: {status}")
             for item in items[:30]: # check up to 30 items so multi-state NMMS & multi-portal scrapers never drop portals
                 processed = process_notice(item)
                 if processed:
@@ -282,6 +290,12 @@ def run_all_scrapers():
                 time.sleep(1) # polite gap
         except Exception as e:
             print(f"Error running scraper {name}: {e}")
+            if scraper_fn in bihar_scrapers:
+                bihar_health.append(f"{name}: ERROR ({e})")
+
+    print("\n📊 [BIHAR HEALTH CHECK]")
+    for line in bihar_health:
+        print(f"  - {line}")
 
     print("\n🔔 Checking today's IST due-date confirmation reminders...")
     try:

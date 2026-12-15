@@ -1,6 +1,5 @@
-import re
 from bs4 import BeautifulSoup
-from scrapers.base import fetch_html
+from scrapers.base import fetch_html, is_old_bihar_archive, is_generic_bihar_nav
 
 URL = "https://bceceboard.bihar.gov.in"
 
@@ -22,13 +21,12 @@ def scrape_bceceb_bihar() -> list:
     keywords = ["dcece", "pe", "pmm", "pm", "iticat", "iti", "polytechnic", "nursing", "counselling", "admit card", "allotment"]
     
     for a in soup.find_all("a", href=True):
-        text = a.get_text().strip()
+        text = " ".join(a.get_text().split())
         href = a["href"].strip()
         text_lower = text.lower()
         href_lower = href.lower()
         
-        # Skip old years
-        if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', text_lower):
+        if is_generic_bihar_nav(text) or is_old_bihar_archive(text):
             continue
             
         if any(k in text_lower or k in href_lower for k in keywords):

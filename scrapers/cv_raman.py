@@ -2,7 +2,9 @@ import re
 from urllib.parse import quote
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
-from scrapers.base import fetch_html
+from scrapers.base import (
+    fetch_html, USER_AGENT, is_old_bihar_archive, is_generic_bihar_nav
+)
 
 URL = "https://state.bihar.gov.in/dst/CitizenHome.html"
 BASE_DOMAIN = "https://state.bihar.gov.in"
@@ -50,13 +52,10 @@ def _extract_notices_from_html(html: str) -> list:
         text = " ".join(link.get_text().split())
         href = (link.get("href") or "").strip()
         onclick = (link.get("onclick") or "").strip()
-        if not text:
+        if not text or is_generic_bihar_nav(text) or is_old_bihar_archive(text):
             continue
 
         text_lower = text.lower()
-        # Skip old archive years (2020-2025)
-        if re.search(r'\b(202[0-5]|2025[-_ ]?26|2024[-_ ]?25|2023[-_ ]?24)\b', text_lower):
-            continue
 
         haystack = f"{text_lower} {href.lower()} {onclick.lower()}"
         if not any(k in haystack for k in KEYWORDS):
