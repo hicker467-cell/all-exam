@@ -4,7 +4,12 @@ from scrapers.base import (
 )
 
 URL = "https://scert.bihar.gov.in"
-SUB_URL = "https://scert.bihar.gov.in/examination-result/nmmss"
+SUB_URLS = (
+    URL,
+    f"{URL}/news",
+    f"{URL}/examination-result",
+    f"{URL}/examination-result/nmmss",
+)
 
 
 def _extract_scert_links(html: str, notices: list, seen_links: set) -> None:
@@ -43,12 +48,12 @@ def scrape_nmms_bihar() -> list:
     """
     notices = []
     seen_links = set()
-    for page_url in (URL, SUB_URL):
+    for page_url in SUB_URLS:
         html = fetch_html(page_url, timeout=15)
         if html:
             _extract_scert_links(html, notices, seen_links)
     if not notices:
-        rendered = fetch_rendered_html(SUB_URL, timeout=20000, wait_ms=2500)
+        rendered = fetch_rendered_html(SUB_URLS[-1], timeout=20000, wait_ms=2500)
         if rendered:
             _extract_scert_links(rendered, notices, seen_links)
     return notices
