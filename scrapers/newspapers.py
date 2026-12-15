@@ -37,6 +37,27 @@ BLACKLIST_WORDS = [
     "perfectionism", "zomato", "cyclone", "internship", "philippines"
 ]
 
+# Specific scholarship/entrance names that are always relevant when paired with an event
+SPECIFIC_EXAM_KEYWORDS = [
+    "nmms", "nmmss", "रमन टैलेंट", "रामानुजन", "ramanujan", "cv raman",
+    "नवोदय", "jnvst", "navodaya", "सैनिक स्कूल", "aissee", "sainik school",
+    "सिमुलतला", "sav admission", "simultala", "मेधा छात्रवृत्ति", "अटल आवासीय",
+    "atal awasiya", "rms cet", "राष्ट्रीय मिलिट्री स्कूल", "rashtriya military school",
+    "rimc", "नेतरहाट", "netarhat", "chs bhu", "दक्षिणा", "एकलव्य", "emrs",
+    "कस्तूरबा गांधी", "कन्या आवासीय", "kanya awasiya", "पॉलिटेक्निक", "polytechnic",
+    "jeecup", "dcece", "iticat", "मेधासॉफ्ट", "कन्या उत्थान", "विद्याज्ञान", "vidyagyan"
+]
+
+EVENT_ACTION_KEYWORDS = [
+    "result", "रिजल्ट", "परिणाम", "admit card", "एडमिट कार्ड", "प्रवेश पत्र",
+    "hall ticket", "form", "आवेदन", "apply", "registration", "रजिस्ट्रेशन",
+    "scholarship", "छात्रवृत्ति", "date sheet", "डेटशीट", "time table", "समय सारणी",
+    "last date", "अंतिम तिथि", "answer key", "उत्तर कुंजी", "आंसर की",
+    "merit", "मेरिट", "exam date", "परीक्षा तिथि", "घोषित", "जारी",
+    "notification", "नोटिस", "dummy", "डमी", "model paper", "मॉडल पेपर", "cut off"
+]
+
+
 def is_relevant_article(title: str) -> bool:
     t_lower = title.lower()
     
@@ -44,12 +65,18 @@ def is_relevant_article(title: str) -> bool:
     if any(b in t_lower for b in BLACKLIST_WORDS):
         return False
         
-    # 2. Reject old year references
-    if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
+    # 2. Reject old year references (2020-2025)
+    if re.search(r'\b(202[0-5]|2025[-_ ]?26|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
         return False
         
     # 3. Must match at least one relevant exam keyword
     if not any(k in t_lower for k in TARGET_KEYWORDS):
+        return False
+
+    # 4. Require an actionable exam/result/form/admit keyword (or a specific entrance/scholarship name)
+    has_event = any(k in t_lower for k in EVENT_ACTION_KEYWORDS)
+    has_specific_exam = any(k in t_lower for k in SPECIFIC_EXAM_KEYWORDS)
+    if not (has_event or has_specific_exam):
         return False
         
     return True
