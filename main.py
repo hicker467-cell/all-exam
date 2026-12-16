@@ -41,32 +41,11 @@ def is_valid_date_format(d_str: str) -> bool:
     except (ValueError, TypeError, AttributeError):
         return False
 
-RESULT_KEYWORDS = [
-    "result", "merit", "topper", "answer key", "scorecard", "cut off", "cutoff",
-    "selected", "shortlisted", "रिजल्ट", "परिणाम", "मेरिट", "उत्तर कुंजी",
-    "आंसर की", "चयन सूची", "टॉपर"
-]
-ADMIT_KEYWORDS = ["admit card", "hall ticket", "एडमिट कार्ड", "प्रवेश पत्र"]
-
-
-def _has_any_keyword(title: str, ai_data: dict, keywords: list[str]) -> bool:
-    t_lower = (title or "").lower()
-    if any(k in t_lower for k in keywords):
-        return True
-    summary = (ai_data.get("summary_hindi") or "").lower()
-    return any(k in summary for k in keywords)
-
-
 def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
-    today = datetime.now().date()
     title = item.get("title", "")
     t_lower = title.lower()
-    exam_id = item.get("exam_id", "")
-    is_newspaper = (exam_id == "hindi_newspaper_alert")
-    is_result = _has_any_keyword(title, ai_data, RESULT_KEYWORDS)
-    is_admit = _has_any_keyword(title, ai_data, ADMIT_KEYWORDS)
     
-    # 1. Clean title check against generic menu/nav buttons (Unicode-safe so Hindi words are counted!)
+    # 1. Clean title check against generic menu/nav buttons
     clean_t = re.sub(r'[^\w\s]', '', t_lower, flags=re.UNICODE).strip()
     if clean_t in GENERIC_NAV_TITLES:
         return False, f"Generic website navigation link ({title[:50]})"
@@ -75,11 +54,7 @@ def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
     if len(words) <= 2 and not any(k in t_lower for k in ["2026", "2027", "2028"]):
         return False, f"Non-descriptive short navigation text ({title[:50]})"
         
-    # 2. Regex check for old archive years (2020-2025, 2025-26, 2024-25, 2023-24)
-    if re.search(r'\b(202[0-5]|2025[-_ ]?26|2024[-_ ]?25|2023[-_ ]?24)\b', t_lower):
-        return False, f"Old academic year in title ({title[:50]})"
-        
-    # 3. Check Blacklisted Irrelevant topics (UPSC, adult jobs, police, clickbait)
+    # 2. Check Blacklisted Irrelevant topics (UPSC, adult jobs, police, clickbait)
     blacklisted = [
         "upsc", "bpsc", "constable", "कांस्टेबल", "police", "दरोगा", 
         "ड्राइवर", "कहानी", "interview schedule", "इंटरव्यू", "aibe", "bar council",
@@ -88,68 +63,16 @@ def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
     if any(b in t_lower for b in blacklisted):
         return False, f"Irrelevant non-school topic ({title[:50]})"
         
-    # 4. AI Target Exam Check
+    # 3. Let Groq AI decide target relevance and freshness/active status
     if not ai_data.get("is_target_exam", True):
         reason = ai_data.get("rejection_reason", "Not relevant to Class 1-12 coaching")
         return False, f"AI Target Filter: {reason}"
         
     if not ai_data.get("is_active_future_event", True):
-        reason = ai_data.get("rejection_reason", "Past/expired event")
-        return False, f"AI Date Filter: {reason}"
+        reason = ai_data.get("rejection_reason", "Old/expired notice")
+        return False, f"AI Freshness Filter: {reason}"
         
-    # 5. Strict Deterministic Date Verification
-    dates = ai_data.get("dates", {})
-    last_date_str = dates.get("form_last_date", "").strip() if dates else ""
-    exam_date_str = dates.get("exam_date", "").strip() if dates else ""
-    admit_date_str = dates.get("admit_card_date", "").strip() if dates else ""
-    start_date_str = dates.get("form_start_date", "").strip() if dates else ""
-
-    # Recent result/answer-key window: allow exam_date up to 45 days in the past
-    recent_result_cutoff = today - timedelta(days=45)
-
-    # Admit cards are only valid if exam_date is today or in the future (or unknown)
-    if is_admit and not is_result and exam_date_str and is_valid_date_format(exam_date_str):
-        exam_date = datetime.strptime(exam_date_str, "%Y-%m-%d").date()
-        if exam_date < today:
-            return False, f"Expired Admit Card: Exam date ({exam_date_str}) already passed"
-
-    # Results / Merit Lists / Answer Keys: reject if exam_date was > 45 days ago
-    if is_result:
-        if exam_date_str and is_valid_date_format(exam_date_str):
-            exam_date = datetime.strptime(exam_date_str, "%Y-%m-%d").date()
-            if exam_date < recent_result_cutoff:
-                return False, f"Stale Result: Exam date ({exam_date_str}) is older than 45 days"
-        if last_date_str and is_valid_date_format(last_date_str):
-            last_date = datetime.strptime(last_date_str, "%Y-%m-%d").date()
-            if last_date < today - timedelta(days=90):
-                return False, f"Stale Result: Form last date ({last_date_str}) is older than 90 days"
-    elif not is_admit:
-        # Non-result / non-admit notices: strict past date checks
-        if last_date_str and is_valid_date_format(last_date_str):
-            last_date = datetime.strptime(last_date_str, "%Y-%m-%d").date()
-            if last_date < today:
-                if exam_date_str and is_valid_date_format(exam_date_str):
-                    exam_date = datetime.strptime(exam_date_str, "%Y-%m-%d").date()
-                    if exam_date < today:
-                        return False, f"Expired: Form closed on {last_date_str} & exam was on {exam_date_str}"
-                else:
-                    return False, f"Expired: Application last date ({last_date_str}) already passed"
-
-        if exam_date_str and is_valid_date_format(exam_date_str):
-            exam_date = datetime.strptime(exam_date_str, "%Y-%m-%d").date()
-            if exam_date < today:
-                return False, f"Expired: Exam date ({exam_date_str}) already passed"
-
-        all_dates = [d for d in [last_date_str, exam_date_str, admit_date_str, start_date_str] if d and is_valid_date_format(d)]
-        if all_dates:
-            parsed_dates = [datetime.strptime(d, "%Y-%m-%d").date() for d in all_dates]
-            if all(d < today for d in parsed_dates):
-                return False, f"Expired: All dates {all_dates} are in the past"
-
-        if is_newspaper and not all_dates:
-            return False, "Newspaper article lacks verified future deadline dates"
-        
-    return True, "Valid active notice"
+    return True, "AI verified active notice"
 
 def process_notice(item: dict):
     exam_id = item.get("exam_id", "general_exam")
