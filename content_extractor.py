@@ -12,6 +12,8 @@ def extract_content_from_link(url: str, timeout: int = 15) -> str:
     """
     if not url or not url.startswith("http"):
         return ""
+    if "#file=" in url.lower():
+        return ""
         
     try:
         resp = requests.get(

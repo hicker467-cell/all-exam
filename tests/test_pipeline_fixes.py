@@ -22,6 +22,7 @@ if "playwright" not in sys.modules:
     sys.modules["playwright.sync_api"] = pw_sync
 
 import ai_parser
+import content_extractor
 import database
 import main
 import notifier
@@ -143,8 +144,9 @@ class TestDatabaseFixes(unittest.TestCase):
 
 
 class TestAIParserFixes(unittest.TestCase):
+    @patch("ai_parser.time.sleep")
     @patch("ai_parser.get_ai_client")
-    def test_ai_fail_closed_on_error(self, mock_get_client):
+    def test_ai_fail_closed_on_error(self, mock_get_client, mock_sleep):
         mock_client = MagicMock()
         mock_client.chat.completions.create.side_effect = RuntimeError("429 Rate limit")
         mock_get_client.return_value = mock_client
@@ -152,6 +154,41 @@ class TestAIParserFixes(unittest.TestCase):
         res = ai_parser.analyze_notice("NMMS 2027", "Last date 2027-01-15", "SCERT")
         self.assertFalse(res["is_target_exam"])
         self.assertFalse(res["is_active_future_event"])
+        self.assertEqual(mock_sleep.call_count, 2)
+
+    @patch("ai_parser.time.sleep")
+    @patch("ai_parser.get_ai_client")
+    def test_ai_429_falls_back_to_secondary_model(self, mock_get_client, mock_sleep):
+        mock_client = MagicMock()
+        ok_resp = MagicMock()
+        ok_resp.choices = [
+            MagicMock(
+                message=MagicMock(
+                    content=json.dumps({
+                        "is_target_exam": True,
+                        "is_active_future_event": True,
+                        "alert_type": "LIVE_UPDATE",
+                        "has_full_details": False,
+                        "dates": {},
+                        "summary_hindi": "",
+                    })
+                )
+            )
+        ]
+        mock_client.chat.completions.create.side_effect = [
+            RuntimeError("429 rate_limit_exceeded"),
+            ok_resp,
+        ]
+        mock_get_client.return_value = mock_client
+
+        res = ai_parser.analyze_notice("AISSEE-2027", "AISSEE-2027", "NTA")
+        self.assertTrue(res["is_target_exam"])
+        self.assertTrue(res["is_active_future_event"])
+        mock_sleep.assert_not_called()
+        self.assertEqual(
+            mock_client.chat.completions.create.call_args_list[1].kwargs["model"],
+            "llama-3.3-70b-versatile",
+        )
 
     @patch("ai_parser.get_ai_client")
     def test_ai_keeps_short_extra_details(self, mock_get_client):
@@ -179,6 +216,16 @@ class TestAIParserFixes(unittest.TestCase):
         res = ai_parser.analyze_notice("NMMS Bihar 2027", "NMMS Bihar 2027 Last Date: 15 Jan", "SCERT")
         self.assertTrue(res["has_full_details"])
         self.assertEqual(res["summary_hindi"], "अंतिम तिथि 15 जनवरी 2027 है।")
+
+
+class TestContentExtractorFixes(unittest.TestCase):
+    @patch("content_extractor.requests.get")
+    def test_extract_content_skips_fragment_file_urls(self, mock_get):
+        res = content_extractor.extract_content_from_link(
+            "https://state.bihar.gov.in/dst/CitizenHome.html#file=Notice_2027.pdf"
+        )
+        self.assertEqual(res, "")
+        mock_get.assert_not_called()
 
 
 class TestMainPipelineFixes(unittest.TestCase):
