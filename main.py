@@ -161,6 +161,7 @@ def process_notice(item: dict):
         "title": title,
         "link": link,
         "dedup_hash": final_hash,
+        "base_hash": temp_hash,
         "alert_type": ai_data.get("alert_type", "LIVE_UPDATE"),
         "has_full_details": ai_data.get("has_full_details", False),
         "academic_year": ai_data.get("academic_year", "2026-2027"),

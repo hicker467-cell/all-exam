@@ -2,6 +2,7 @@ import hashlib
 import re
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 from pymongo import MongoClient
+from pymongo.errors import OperationFailure
 from datetime import datetime, timezone
 from config import MONGO_URI, DB_NAME
 
@@ -42,10 +43,18 @@ def get_db():
         _db = _client.get_database(DB_NAME)
         # Unique index on dedup_hash for 100% duplicate prevention
         _db.notifications.create_index("dedup_hash", unique=True)
+        _db.notifications.create_index("base_hash")
         _db.notifications.create_index("exam_id")
         _db.notifications.create_index("academic_year")
-        # 30-day auto-cleanup TTL index
-        _db.notifications.create_index("created_at", expireAfterSeconds=30 * 86400)
+        # 120-day auto-cleanup TTL index (supports long-lead due-date reminders)
+        try:
+            _db.notifications.create_index("created_at", expireAfterSeconds=120 * 86400)
+        except OperationFailure:
+            try:
+                _db.notifications.drop_index("created_at_1")
+                _db.notifications.create_index("created_at", expireAfterSeconds=120 * 86400)
+            except OperationFailure as e:
+                print(f"Warning: could not update notifications TTL index: {e}")
         # Unique index for Coding with Sudhir tech alerts
         _db.tech_notifications.create_index("dedup_hash", unique=True)
         # 30-day auto-cleanup TTL index
@@ -65,7 +74,9 @@ def generate_dedup_hash(exam_id: str, title: str, link: str, dates: dict = None)
 
 def is_duplicate(dedup_hash: str) -> bool:
     db = get_db()
-    return db.notifications.find_one({"dedup_hash": dedup_hash}) is not None
+    return db.notifications.find_one(
+        {"$or": [{"dedup_hash": dedup_hash}, {"base_hash": dedup_hash}]}
+    ) is not None
 
 def save_notification(doc: dict) -> bool:
     db = get_db()

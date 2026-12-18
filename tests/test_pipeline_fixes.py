@@ -112,6 +112,35 @@ class TestDatabaseFixes(unittest.TestCase):
         h2 = database.generate_dedup_hash("nmms", "Notice", "https://gov.in/a.pdf", {"form_last_date": None})
         self.assertEqual(h1, h2)
 
+    @patch("database.get_db")
+    def test_is_duplicate_matches_dedup_hash_or_base_hash(self, mock_get_db):
+        stored = {}
+
+        class FakeColl:
+            def find_one(self, query):
+                for cond in query.get("$or", []):
+                    for k, v in cond.items():
+                        if stored.get(k) == v:
+                            return stored
+                return None
+
+        mock_db = MagicMock()
+        mock_db.notifications = FakeColl()
+        mock_get_db.return_value = mock_db
+
+        temp_hash = database.generate_dedup_hash("nmms", "Notice", "https://gov.in/a.pdf")
+        final_hash = database.generate_dedup_hash(
+            "nmms", "Notice", "https://gov.in/a.pdf", {"form_last_date": "2027-01-15"}
+        )
+        self.assertNotEqual(temp_hash, final_hash)
+
+        stored["dedup_hash"] = final_hash
+        stored["base_hash"] = temp_hash
+
+        self.assertTrue(database.is_duplicate(temp_hash))
+        self.assertTrue(database.is_duplicate(final_hash))
+        self.assertFalse(database.is_duplicate("nonexistent-hash"))
+
 
 class TestAIParserFixes(unittest.TestCase):
     @patch("ai_parser.get_ai_client")
