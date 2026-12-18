@@ -94,7 +94,11 @@ def process_notice(item: dict):
     # 2. Extract Deep Content (PDF / HTML Article)
     print(f"📥 [EXTRACTING CONTENT] Reading circular/article body...")
     body_text = extract_content_from_link(link)
-    content_to_analyze = body_text if len(body_text) > 100 else title
+    snippet = (item.get("snippet") or "").strip()
+    if len(body_text) > 100:
+        content_to_analyze = f"{snippet}\n{body_text}" if snippet and snippet not in body_text else body_text
+    else:
+        content_to_analyze = snippet or title
     
     # 3. Analyze with Groq AI (Dates & Summary)
     print(f"🤖 [AI PARSING] Analyzing with Groq AI for dates & summary...")

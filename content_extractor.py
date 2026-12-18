@@ -55,6 +55,8 @@ def extract_content_from_link(url: str, timeout: int = 15) -> str:
             
         # Clean excessive whitespace
         clean_text = " ".join(text.split())
+        if "this page is trying to run javascript" in clean_text.lower():
+            return ""
         return clean_text[:3000]
         
     except Exception as e:
