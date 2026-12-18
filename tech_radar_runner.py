@@ -76,56 +76,8 @@ def process_tech_item(item: dict, dry_run: bool = False):
 
     # 3. ALWAYS save to MongoDB database (so Antigravity/laptop can query and filter later)
     save_tech_notification(payload)
-    print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB.", flush=True)
-
-    # 4. Telegram Notification Filter (MAJOR / CRITICAL ONLY):
-    # Only notify on Telegram for major releases, breakthrough AI tools, or critical CVEs/Zero-Days.
-    # Routine minor/patch updates are saved to MongoDB silently without spamming Telegram.
-    title_lower = title.lower()
-    cat_lower = payload.get("category", "").lower()
-    ut_lower = update_type.lower()
-    ver_lower = (version_tag or "").lower()
-    combined_text = f"{title_lower} {ver_lower}"
-
-    is_prerelease = any(tag in combined_text for tag in ["beta", "alpha", "rc", "nightly", "canary", "preview", "dev"])
-    # Check for minor/patch version like 1.2.3 or 0.40.19 (patch > 0, or 0.x.y where y > 0)
-    patch_match = re.search(r"\bv?(\d+)\.(\d+)\.(\d+)\b", combined_text)
-    is_patch_release = False
-    is_major_zero_release = False
-    if patch_match:
-        maj, min_v, pat = int(patch_match.group(1)), int(patch_match.group(2)), int(patch_match.group(3))
-        if pat > 0:
-            is_patch_release = True
-        elif min_v == 0 and pat == 0 and maj > 0:
-            is_major_zero_release = True
-    else:
-        # Check X.0 format (e.g., "4.0", "v5.0")
-        if re.search(r"\bv?\d+\.0\b", combined_text):
-            is_major_zero_release = True
-
-    is_critical_security = (
-        "zero-day" in title_lower
-        or "0-day" in title_lower
-        or "rce" in title_lower
-        or "remote code execution" in title_lower
-        or "actively exploited" in title_lower
-        or ("cve-" in title_lower and ("critical" in title_lower or "high" in title_lower or "patch" in title_lower))
-        or ("critical bug" in cat_lower and not is_prerelease)
-    )
-
-    ai_major_flag = bool(ai_result.get("is_major_telegram_alert", False))
-
-    should_notify = (
-        is_critical_security
-        or (not is_prerelease and not is_patch_release and (is_major_zero_release or ai_major_flag))
-    )
-
-    if should_notify:
-        print(f"📌 [QUEUED FOR DIGEST] Major/Critical update queued for Telegram digest!", flush=True)
-        return payload
-    else:
-        print(f"🤫 [QUIET MODE - DB ONLY] Minor/patch/non-urgent update saved to MongoDB only. Telegram skipped.", flush=True)
-        return True
+    print(f"💾 [SAVED TO DATABASE] '{payload['tool_name']}' recorded in MongoDB (Telegram alerts disabled).", flush=True)
+    return True
 
 def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
     print("=" * 65, flush=True)
@@ -187,12 +139,9 @@ def run_tech_radar(dry_run: bool = False, max_alerts: int = 2):
         except Exception as e:
             print(f"Error processing {item.get('title')}: {e}", flush=True)
 
-    if digest_items and not dry_run:
-        print(f"\n📨 [SENDING SINGLE-FRAME DIGEST] Combining {len(digest_items)} notifications into 1 message...", flush=True)
-        send_tech_telegram_digest(digest_items)
-            
+    # Telegram digest disabled — all updates are stored in MongoDB only.
     print("\n" + "=" * 65, flush=True)
-    print(f"🎉 Radar Scan Complete! Saved {saved_to_db} items to DB. Sent {len(digest_items)} alerts in 1 digest ({urgent_sent} urgent).", flush=True)
+    print(f"🎉 Radar Scan Complete! Saved {saved_to_db} items to DB. Telegram alerts disabled.", flush=True)
     print("=" * 65, flush=True)
 
 if __name__ == "__main__":
