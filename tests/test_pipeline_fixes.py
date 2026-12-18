@@ -187,7 +187,42 @@ class TestAIParserFixes(unittest.TestCase):
         mock_sleep.assert_not_called()
         self.assertEqual(
             mock_client.chat.completions.create.call_args_list[1].kwargs["model"],
-            "llama-3.3-70b-versatile",
+            "openai/gpt-oss-20b",
+        )
+
+    @patch("ai_parser.time.sleep")
+    @patch("ai_parser.get_ai_client")
+    def test_ai_404_model_not_found_falls_back_without_sleeping(self, mock_get_client, mock_sleep):
+        mock_client = MagicMock()
+        ok_resp = MagicMock()
+        ok_resp.choices = [
+            MagicMock(
+                message=MagicMock(
+                    content=json.dumps({
+                        "is_target_exam": True,
+                        "is_active_future_event": True,
+                        "alert_type": "LIVE_UPDATE",
+                        "has_full_details": False,
+                        "dates": {},
+                        "summary_hindi": "",
+                    })
+                )
+            )
+        ]
+        mock_client.chat.completions.create.side_effect = [
+            RuntimeError("429 rate_limit_exceeded"),
+            RuntimeError("404 model_not_found"),
+            ok_resp,
+        ]
+        mock_get_client.return_value = mock_client
+
+        res = ai_parser.analyze_notice("C.V. Raman 2027", "C.V. Raman 2027", "BCST")
+        self.assertTrue(res["is_target_exam"])
+        self.assertTrue(res["is_active_future_event"])
+        mock_sleep.assert_not_called()
+        self.assertEqual(
+            mock_client.chat.completions.create.call_args_list[2].kwargs["model"],
+            "qwen/qwen3.8-27b",
         )
 
     @patch("ai_parser.get_ai_client")

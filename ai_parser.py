@@ -5,7 +5,7 @@ from groq import Groq
 from config import GROQ_API_KEY, AI_MODEL
 
 _client = None
-_FALLBACK_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+_FALLBACK_MODELS = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b", "llama-3.1-8b-instant"]
 
 
 def get_ai_client():
@@ -18,6 +18,11 @@ def get_ai_client():
 def _is_rate_limit_error(err: Exception) -> bool:
     msg = str(err).lower()
     return "429" in msg or "rate_limit" in msg or "rate limit" in msg
+
+
+def _is_model_unavailable_error(err: Exception) -> bool:
+    msg = str(err).lower()
+    return "404" in msg or "model_not_found" in msg or "decommissioned" in msg or "does not exist" in msg
 
 
 def analyze_notice(raw_title: str, text_snippet: str, source_name: str) -> dict:
@@ -65,6 +70,7 @@ Return STRICT JSON ONLY:
         if delay:
             print(f"⏳ Groq rate-limit backoff: sleeping {delay}s before retry...")
             time.sleep(delay)
+        saw_rate_limit = False
         for model_name in models_to_try:
             try:
                 resp = client.chat.completions.create(
@@ -85,10 +91,16 @@ Return STRICT JSON ONLY:
             except Exception as e:
                 last_err = e
                 if _is_rate_limit_error(e):
+                    saw_rate_limit = True
                     print(f"⚠️ Groq 429/rate-limit on {model_name}: {e}")
+                    continue
+                if _is_model_unavailable_error(e):
+                    print(f"⚠️ Groq model unavailable ({model_name}): {e}")
                     continue
                 print(f"AI Analysis Error ({model_name}): {e}")
                 break
+        if not saw_rate_limit:
+            break
 
     print(f"AI Analysis Error: {last_err}")
     return {
