@@ -1,8 +1,36 @@
 import hashlib
 import re
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 from pymongo import MongoClient
-from datetime import datetime
+from datetime import datetime, timezone
 from config import MONGO_URI, DB_NAME
+
+_TRACKING_PARAMS = {"v", "fbclid", "gclid", "ref", "_ga", "mc_cid", "mc_eid"}
+
+
+def _canonicalize_link(link: str) -> str:
+    raw = (link or "").strip()
+    if not raw:
+        return ""
+    try:
+        parts = urlsplit(raw)
+        if not parts.scheme or not parts.netloc:
+            return raw.lower()
+        kept_qs = [
+            (k, v)
+            for k, v in parse_qsl(parts.query, keep_blank_values=True)
+            if not k.lower().startswith("utm_") and k.lower() not in _TRACKING_PARAMS
+        ]
+        kept_qs.sort()
+        return urlunsplit((
+            parts.scheme.lower(),
+            parts.netloc.lower(),
+            parts.path.rstrip("/") or "/",
+            urlencode(kept_qs),
+            "",
+        ))
+    except Exception:
+        return raw.lower()
 
 _client = None
 _db = None
@@ -27,11 +55,11 @@ def get_db():
 def generate_dedup_hash(exam_id: str, title: str, link: str, dates: dict = None) -> str:
     """
     Creates a canonical SHA-256 hash from cleaned exam_id, normalized title, core document url and key date.
-    Removes tracking parameters (?v=, &id=) so URLs don't cause duplicate alerts.
+    Preserves functional query parameters (e.g., ?id=123) while stripping tracking params (utm_*, fbclid, v).
     """
-    clean_link = link.split("?")[0].strip().lower()
-    clean_title = "".join(ch for ch in title.lower() if ch.isalnum() or ch.isspace()).strip()
-    key_date = dates.get("form_last_date", "") if dates else ""
+    clean_link = _canonicalize_link(link)
+    clean_title = "".join(ch for ch in (title or "").lower() if ch.isalnum() or ch.isspace()).strip()
+    key_date = (dates or {}).get("form_last_date") or ""
     raw = f"{exam_id}:{clean_title}:{clean_link}:{key_date}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -41,7 +69,7 @@ def is_duplicate(dedup_hash: str) -> bool:
 
 def save_notification(doc: dict) -> bool:
     db = get_db()
-    doc["created_at"] = datetime.utcnow()
+    doc["created_at"] = datetime.now(timezone.utc)
     try:
         db.notifications.insert_one(doc)
         return True

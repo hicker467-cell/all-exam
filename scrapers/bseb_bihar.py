@@ -5,6 +5,7 @@ BSEB_URLS = [
     ("https://biharboardonline.com", "बिहार बोर्ड (BSEB पटना)"),
     ("https://exam.biharboardonline.org", "बिहार बोर्ड परीक्षा पोर्टल (BSEB)")
 ]
+_SKIP_URL_PARTS = ("login", "teachdirinter", "intermediate.biharboardonline.com")
 
 def scrape_bseb_bihar() -> list:
     """
@@ -35,6 +36,8 @@ def scrape_bseb_bihar() -> list:
             href_lower = href.lower()
             
             if is_generic_bihar_nav(text) or is_old_bihar_archive(text):
+                continue
+            if any(p in href_lower for p in _SKIP_URL_PARTS) or "teacher directory" in text_lower or text_lower == "senior secondary":
                 continue
                 
             if any(k in text_lower or k in href_lower for k in keywords):

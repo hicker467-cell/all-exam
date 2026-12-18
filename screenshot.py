@@ -9,7 +9,7 @@ def capture_screenshot(url: str, filename_prefix: str) -> str:
     Spins up headless Chromium, renders the target notice URL with SSL bypass and realistic headers.
     Returns the absolute path of the saved PNG screenshot, or None if failed.
     """
-    clean_prefix = "".join(c for c in filename_prefix if c.isalnum() or c == "_")[:30]
+    clean_prefix = "".join(c for c in filename_prefix if c.isalnum() or c == "_")[-40:]
     out_path = os.path.join(SCREENSHOT_DIR, f"{clean_prefix}.png")
     
     try:

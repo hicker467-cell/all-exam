@@ -6,10 +6,14 @@ on:
     - cron: '*/15 * * * *'
   workflow_dispatch: # Allows manual trigger from GitHub UI
 
+concurrency:
+  group: exam-scraper
+  cancel-in-progress: false
+
 jobs:
   run-scraper:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Checkout Repository

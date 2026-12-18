@@ -1,4 +1,5 @@
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 from scrapers.base import fetch_html
@@ -97,55 +98,61 @@ GENERIC_NAV_WORDS = [
     "nodal officer", "school headmaster", "notifications", "how to apply"
 ]
 
+def _scrape_portal(portal: dict) -> dict | None:
+    html = fetch_html(portal["url"], timeout=10, retries=1)
+    if not html and portal.get("fallback_url"):
+        html = fetch_html(portal["fallback_url"], timeout=10, retries=1)
+    if not html:
+        return None
+
+    soup = BeautifulSoup(html, "html.parser")
+    for a in soup.find_all("a", href=True):
+        text = " ".join(a.get_text().split())
+        href = a["href"].strip()
+        text_lower = text.lower()
+        href_lower = href.lower()
+
+        if href.startswith("#") or href_lower.startswith("javascript"):
+            continue
+
+        # Skip generic navbar / login items
+        if any(text_lower == g for g in GENERIC_NAV_WORDS) or "login" in href_lower or "लॉगिन" in text or "ಲಾಗಿನ್" in text:
+            continue
+
+        # Skip old years (2020-2025) in title or href
+        if re.search(r'\b(202[0-5]|2025[-_ ]?26|2024[-_ ]?25|2023[-_ ]?24)\b', text_lower):
+            continue
+        if re.search(r'(202[0-5][-_ ]?2[1-6]|nmms202[0-5]|nmmse[-_ ]?202[0-5])', href_lower):
+            continue
+
+        if any(k in text_lower or k in href_lower for k in portal["keywords"]):
+            if len(text) > 12:
+                return {
+                    "exam_id": portal["exam_id"],
+                    "source_name": portal["source_name"],
+                    "title": text,
+                    "link": urljoin(portal["url"], href),
+                    "snippet": text
+                }
+    return None
+
+
 def scrape_nmms_multistate() -> list:
     """
     Scrapes NMMS scholarships across 14 major states (plus Bihar in nmms_bihar.py = 15 states total).
-    Strictly filters out old archive years (2020-2024, 2024-25, 2023-24) and generic menu/login buttons.
+    Strictly filters out old archive years (2020-2025, 2025-26, 2024-25) and generic menu/login buttons.
     """
     notices = []
-
-    for portal in STATE_PORTALS:
-        html = fetch_html(portal["url"], timeout=12)
-        if not html and portal.get("fallback_url"):
-            html = fetch_html(portal["fallback_url"], timeout=12)
-        if not html:
-            continue
-
-        soup = BeautifulSoup(html, "html.parser")
-        for a in soup.find_all("a", href=True):
-            text = " ".join(a.get_text().split())
-            href = a["href"].strip()
-            text_lower = text.lower()
-            href_lower = href.lower()
-
-            if href.startswith("#") or href_lower.startswith("javascript"):
-                continue
-
-            # Skip generic navbar / login items
-            if any(text_lower == g for g in GENERIC_NAV_WORDS) or "login" in href_lower:
-                continue
-
-            # Skip old years in title or href
-            if re.search(r'\b(202[0-4]|2024[-_ ]?25|2023[-_ ]?24)\b', text_lower):
-                continue
-            if re.search(r'(202[0-4][-_ ]?2[1-5]|nmms202[0-4]|nmmse[-_ ]?202[0-4])', href_lower):
-                continue
-
-            if any(k in text_lower or k in href_lower for k in portal["keywords"]):
-                if len(text) > 12:
-                    full_url = urljoin(portal["url"], href)
-                    notices.append({
-                        "exam_id": portal["exam_id"],
-                        "source_name": portal["source_name"],
-                        "title": text,
-                        "link": full_url,
-                        "snippet": text
-                    })
-                    break # Take top active notice per state portal
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        futures = [pool.submit(_scrape_portal, portal) for portal in STATE_PORTALS]
+        for fut in as_completed(futures):
+            item = fut.result()
+            if item:
+                notices.append(item)
 
     # Check Rajasthan Shala Darpan NMMS Admit Card page directly
     rj_admit_url = "https://rajshaladarpan.rajasthan.gov.in/SD1/NMMS/admitcard.aspx"
-    rj_admit_html = fetch_html(rj_admit_url, timeout=12)
+    rj_admit_html = fetch_html(rj_admit_url, timeout=10, retries=1)
     if rj_admit_html and "Admit Card" in rj_admit_html:
         date_m = re.search(r"(\d{2}-\d{2}-202[6-9])", rj_admit_html)
         exam_dt = date_m.group(1) if date_m else "2026"

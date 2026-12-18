@@ -2,6 +2,7 @@ from bs4 import BeautifulSoup
 from scrapers.base import fetch_html, is_old_bihar_archive, is_generic_bihar_nav
 
 URL = "https://medhasoft.bihar.gov.in"
+_SKIP_URL_PARTS = ("login", "paymentstatus", "studentlogin")
 
 def scrape_medhasoft() -> list:
     """
@@ -26,6 +27,8 @@ def scrape_medhasoft() -> list:
         href_lower = href.lower()
         
         if is_generic_bihar_nav(text) or is_old_bihar_archive(text):
+            continue
+        if any(p in href_lower for p in _SKIP_URL_PARTS) or text_lower.startswith("for class "):
             continue
             
         if any(k in text_lower or k in href_lower for k in keywords):

@@ -4,6 +4,8 @@ from scrapers.base import fetch_html, is_old_bihar_archive, is_generic_bihar_nav
 
 URL = "https://bcebconline.bihar.gov.in/"
 
+_SKIP_URL_PARTS = ("login", "paymentstatus", "studentlogin", "school_terms")
+
 def scrape_kanya_awasiya() -> list:
     """
     Scrapes Bihar OBC/EBC Kanya Awasiya Vidyalaya (520-bed Free Residential School)
@@ -29,6 +31,8 @@ def scrape_kanya_awasiya() -> list:
         h_lower = href.lower()
 
         if href.startswith("#") or h_lower.startswith("javascript"):
+            continue
+        if any(p in h_lower for p in _SKIP_URL_PARTS):
             continue
         if is_generic_bihar_nav(text) or is_old_bihar_archive(text):
             continue

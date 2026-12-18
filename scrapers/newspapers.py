@@ -34,7 +34,8 @@ BLACKLIST_WORDS = [
     "upsc", "bpsc", "civil judge", "कांस्टेबल", "police", "दरोगा", "ड्राइवर", "driver",
     "interview schedule", "इंटरव्यू", "कहानी", "सफलता की कहानी", "प्रेरणादायक",
     "aibe", "bar council", "ugc net", "neet pg", "banking", "ibps", "रेलवे ग्रुप डी",
-    "perfectionism", "zomato", "cyclone", "internship", "philippines"
+    "perfectionism", "zomato", "cyclone", "internship", "philippines",
+    "bharti", "भर्ती", "sahayak", "सहायक", "panchayat", "पंचायत"
 ]
 
 # Specific scholarship/entrance names that are always relevant when paired with an event
@@ -102,6 +103,8 @@ def scrape_newspapers() -> list:
             href = a["href"].strip()
             if len(title) > 15 and is_relevant_article(title):
                 full_url = href if href.startswith("http") else "https://www.livehindustan.com" + href
+                if "/career/results/" in full_url.lower():
+                    continue
                 if full_url not in [n["link"] for n in notices]:
                     notices.append({
                         "exam_id": "hindi_newspaper_alert",

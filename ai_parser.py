@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from groq import Groq
 from config import GROQ_API_KEY, AI_MODEL
 
@@ -19,8 +19,9 @@ def analyze_notice(raw_title: str, text_snippet: str, source_name: str) -> dict:
     and generate student-friendly Hindi summary and YouTube metadata.
     """
     client = get_ai_client()
-    today_str = datetime.now().strftime("%Y-%m-%d")
-    current_year = datetime.now().year
+    ist_now = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    today_str = ist_now.strftime("%Y-%m-%d")
+    current_year = ist_now.year
     
     prompt = f"""
 You are the Chief Exam & Scholarship Analyst for Sagar Coaching Centre (Bhagwanpur).
@@ -82,7 +83,9 @@ Return STRICT JSON ONLY:
 }}
 """
 
-    has_body_text = len((text_snippet or "").strip()) > len((raw_title or "").strip()) + 40
+    snippet_clean = " ".join((text_snippet or "").split()).lower()
+    title_clean = " ".join((raw_title or "").split()).lower()
+    has_extra_text = bool(snippet_clean) and snippet_clean != title_clean
 
     try:
         resp = client.chat.completions.create(
@@ -92,18 +95,22 @@ Return STRICT JSON ONLY:
             temperature=0.1
         )
         result = json.loads(resp.choices[0].message.content)
-        if not has_body_text:
+        if not isinstance(result, dict):
+            raise ValueError("AI response is not a JSON object")
+        if not isinstance(result.get("dates"), dict):
+            result["dates"] = {}
+        if not has_extra_text:
             result["has_full_details"] = False
             result["summary_hindi"] = ""
         return result
     except Exception as e:
         print(f"AI Analysis Error: {e}")
         return {
-            "is_target_exam": True,
-            "is_active_future_event": True,
+            "is_target_exam": False,
+            "is_active_future_event": False,
             "alert_type": "LIVE_UPDATE",
             "has_full_details": False,
-            "rejection_reason": "",
+            "rejection_reason": f"AI analysis failed: {e}",
             "academic_year": f"{current_year}-{current_year + 1}",
             "dates": {},
             "summary_hindi": "",

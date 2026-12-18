@@ -41,6 +41,29 @@ def is_valid_date_format(d_str: str) -> bool:
     except (ValueError, TypeError, AttributeError):
         return False
 
+
+def _sanitize_dates(raw_dates) -> dict:
+    if not isinstance(raw_dates, dict):
+        return {}
+    allowed_keys = ("form_start_date", "form_last_date", "admit_card_date", "exam_date")
+    cleaned = {}
+    for k in allowed_keys:
+        val = raw_dates.get(k)
+        if isinstance(val, str) and is_valid_date_format(val):
+            cleaned[k] = val.strip()
+    return cleaned
+
+
+_EXAM_SIGNAL_WORDS = {
+    "result", "admit", "card", "exam", "form", "notice", "merit", "list",
+    "scholarship", "nmms", "jnvst", "navodaya", "sainik", "aissee", "bseb",
+    "upmsp", "jeecup", "iti", "iticat", "polytechnic", "dcece", "medhasoft",
+    "raman", "ramanujan", "atal", "simultala", "syllabus", "date", "schedule",
+    "answer", "key", "cutoff", "admission", "matric", "inter", "rms", "rimc",
+    "परिणाम", "प्रवेश", "पत्र", "परीक्षा", "आवेदन", "सूचना", "छात्रवृत्ति", "मेरिट", "तिथि"
+}
+
+
 def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
     title = item.get("title", "")
     t_lower = title.lower()
@@ -51,7 +74,11 @@ def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
         return False, f"Generic website navigation link ({title[:50]})"
 
     words = [w for w in re.split(r'\s+', clean_t) if w]
-    if len(words) <= 2 and not any(k in t_lower for k in ["2026", "2027", "2028"]):
+    has_year = bool(re.search(r'\b20\d{2}\b', t_lower))
+    has_exam_signal = any(w in _EXAM_SIGNAL_WORDS for w in words)
+    if len(words) <= 1 and not has_year:
+        return False, f"Non-descriptive short navigation text ({title[:50]})"
+    if len(words) == 2 and not has_year and not has_exam_signal:
         return False, f"Non-descriptive short navigation text ({title[:50]})"
         
     # 2. Check Blacklisted Irrelevant topics (UPSC, adult jobs, police, clickbait)
@@ -63,12 +90,12 @@ def validate_date_and_relevance(item: dict, ai_data: dict) -> tuple[bool, str]:
     if any(b in t_lower for b in blacklisted):
         return False, f"Irrelevant non-school topic ({title[:50]})"
         
-    # 3. Let Groq AI decide target relevance and freshness/active status
-    if not ai_data.get("is_target_exam", True):
+    # 3. Let Groq AI decide target relevance and freshness/active status (fail-closed)
+    if not ai_data.get("is_target_exam", False):
         reason = ai_data.get("rejection_reason", "Not relevant to Class 1-12 coaching")
         return False, f"AI Target Filter: {reason}"
         
-    if not ai_data.get("is_active_future_event", True):
+    if not ai_data.get("is_active_future_event", False):
         reason = ai_data.get("rejection_reason", "Old/expired notice")
         return False, f"AI Freshness Filter: {reason}"
         
@@ -110,7 +137,7 @@ def process_notice(item: dict):
         print(f"🛑 [FILTER REJECTED] {reason}. Skipping alert!")
         return False
         
-    dates = ai_data.get("dates", {})
+    dates = _sanitize_dates(ai_data.get("dates"))
     print(f"📅 Verified Active Dates: {dates}")
     
     # 5. Final Deduplication Hash with Key Date
@@ -127,7 +154,7 @@ def process_notice(item: dict):
     else:
         print(f"⚠️ Screenshot skipped (direct file or timeout).")
         
-    # 7. Prepare and Save Document
+    # 7. Prepare Document & Broadcast to Telegram First
     doc = {
         "exam_id": exam_id,
         "source_name": source_name,
@@ -142,17 +169,19 @@ def process_notice(item: dict):
         "youtube_metadata": ai_data.get("youtube_metadata", {}),
         "screenshot_path": screenshot_path
     }
-    
+
+    print(f"🚀 [TELEGRAM] Sending verified active alert to personal chat...")
+    sent = send_telegram_alert(doc, screenshot_path)
+    if not sent:
+        print(f"⚠️ Telegram send failed. Skipping MongoDB save so notice is retried next run.")
+        return False
+
+    # 8. Save to MongoDB only after Telegram delivery succeeds
     saved = save_notification(doc)
     if saved:
         print(f"💾 [SAVED] Document inserted into MongoDB 'notifications' collection.")
     else:
-        print(f"⚠️ Failed saving to MongoDB.")
-        return False
-        
-    # 8. Broadcast to Telegram Personal Chat
-    print(f"🚀 [TELEGRAM] Sending verified active alert to personal chat...")
-    send_telegram_alert(doc, screenshot_path)
+        print(f"⚠️ Telegram sent, but failed saving to MongoDB.")
     return True
 
 def check_due_date_reminders() -> int:
