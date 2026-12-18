@@ -1,9 +1,7 @@
 name: 24/7 Coding with Sudhir - Tech & AI Radar Cron
 
 on:
-  schedule:
-    # Run every 30 minutes
-    - cron: '*/30 * * * *'
+  # Automatic 30-min cron disabled; manual trigger only
   workflow_dispatch: # Allows manual trigger from GitHub UI
 
 jobs:

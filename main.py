@@ -24,8 +24,7 @@ from scrapers.rms_military import scrape_rms_military
 from scrapers.kanya_awasiya import scrape_kanya_awasiya
 from scrapers.newspapers import scrape_newspapers
 
-# Tech & AI radar for Coding with Sudhir
-from tech_radar_runner import run_tech_radar
+# Tech & AI radar disabled (live search handled on demand)
 
 GENERIC_NAV_TITLES = [
     "scholarship portal", "portal", "examination result", "citizen home",
@@ -281,14 +280,5 @@ def run_all_scrapers():
     print(f"🎉 Exam Run Complete! New Verified Active Notices Broadcasted: {total_processed}")
     print("=" * 70)
     
-    # Run Tech & AI Release Radar for 'Coding with Sudhir'
-    print("\n" + "=" * 70)
-    print("🚀 Launching Coding with Sudhir - Tech & AI Release Radar")
-    print("=" * 70)
-    try:
-        run_tech_radar(max_alerts=3)
-    except Exception as e:
-        print(f"Error running Tech Radar: {e}")
-
 if __name__ == "__main__":
     run_all_scrapers()
