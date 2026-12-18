@@ -42,8 +42,8 @@ Today: {today_str} | Sessions: {current_year}-{current_year + 1}, {current_year 
 
 TARGET (Class 1-12 India): NMMS, Navodaya (JNVST 6/9), Sainik School (AISSEE 6/9), RMS CET, RIMC, Sir CV Raman Science & Ramanujan Maths Talent, Atal Awasiya, VidyaGyan, EMRS, Simultala (SAV), Netarhat, CHS BHU, Dakshana, KGBV, Bihar Kanya Awasiya, BSEB/UPMSP (10th/12th), DCECE/JEECUP, ITICAT, Medhasoft, PM Yashasvi, SHRESHTA.
 
-REJECT: Adult jobs (UPSC, BPSC Civil, SSC, Police/Daroga, Bank, Railway, AIBE, NEET PG, UGC NET), lifestyle/interview/story articles, past years (2020-2025, 2024-25, 2025-26), or stale notices before {today_str}.
-EXCEPTION: Recent Result/Merit List/Answer Key (declared or with "(Uploaded: DD-MMM-YY)" within last 30 days of {today_str}) or Admit Card for upcoming exam (>={today_str}) MUST set "is_active_future_event": true.
+REJECT: Adult jobs (UPSC, BPSC Civil, SSC, Police/Daroga, Bank, Railway, AIBE, NEET PG, UGC NET), lifestyle/interview/story articles, past years (2020-2025, 2024-25, 2025-26), or notices whose form_last_date/exam_date has clearly passed before {today_str}.
+ACTIVE ("is_active_future_event": true): Any live/active notice for {current_year} or {current_year + 1} (e.g., "Application Form live!", Admit Card >= {today_str}, or Result/Merit List/Answer Key with "(Uploaded: DD-MMM-YY)" within 30 days of {today_str}) when no expired deadline is present.
 
 ALERT TYPE:
 - "ADVANCE_NOTICE": only if explicitly scheduled for a future date ("कल जारी होगा", "will be released on...").
